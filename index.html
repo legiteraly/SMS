@@ -148,11 +148,14 @@
 <main>
   <section class="card hidden" id="settingsCard">
     <div class="card-head"><h2>Settings</h2></div>
-    <p class="muted" style="margin:0 0 14px;line-height:1.55;max-width:760px">
+    <p class="muted" id="settingsIntro" style="margin:0 0 14px;line-height:1.55;max-width:760px">
       Paste your Alpaca <b>Paper</b> account keys. They're saved only in this browser on this device and are sent only to Alpaca,
       never to GitHub or anyone else. You'll need to enter them once on each device you use.
     </p>
-    <div class="form-grid">
+    <div class="form-grid hidden" id="pwFields">
+      <label>Site password<input type="password" id="setPassword" autocomplete="current-password" placeholder="Enter the password you were given"></label>
+    </div>
+    <div class="form-grid" id="keyFields">
       <label>API Key ID<input type="text" id="setKey" autocomplete="off" spellcheck="false" placeholder="PK..."></label>
       <label>Secret Key<input type="password" id="setSecret" autocomplete="off" spellcheck="false" placeholder="Paste your secret key"></label>
       <label>Stock data feed<select id="setStockFeed"><option value="iex">IEX (free plan)</option><option value="sip">SIP (paid plan)</option></select></label>
@@ -280,6 +283,9 @@
 <script>
 // ===================== Alpaca engine (runs in your browser) =====================
 // Your keys are stored only in this browser (localStorage) and are sent only to Alpaca.
+// Address of your Cloudflare middleman. When set, visitors only need the site password.
+const PROXY_URL = "";
+
 const DEFAULT_WATCHLIST = ["SPY","QQQ","IWM","AAPL","MSFT","NVDA","AMZN","META","GOOGL","TSLA","AMD","AVGO","NFLX","PLTR","COIN","MSTR","SMCI","ARM","UBER","SHOP","JPM","BAC","XOM","LLY","UNH","BA","DIS","INTC","SOFI","HOOD"];
 const store = {
   get(k, d) { try { const v = localStorage.getItem("scanner." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -291,14 +297,14 @@ const mem = {};
 function loadSettings() {
   const s = store.get("settings", null) || mem.settings || {};
   return {
-    keyId: s.keyId || "", secret: s.secret || "",
+    keyId: s.keyId || "", secret: s.secret || "", password: s.password || "",
     stockFeed: s.stockFeed || "iex", optionsFeed: s.optionsFeed || "indicative",
     tradingUrl: s.tradingUrl || "https://paper-api.alpaca.markets",
     dataUrl: s.dataUrl || "https://data.alpaca.markets",
   };
 }
 function saveSettings(s) { mem.settings = s; return store.set("settings", s); }
-const keysOk = s => !!(s.keyId && s.secret);
+const keysOk = s => PROXY_URL ? !!s.password : !!(s.keyId && s.secret);
 function loadWatchlist() { const w = store.get("watchlist", null) || mem.watchlist; return (w && w.length) ? w : [...DEFAULT_WATCHLIST]; }
 function saveWatchlist(w) { mem.watchlist = w; store.set("watchlist", w); }
 function cleanSymbols(text) {
@@ -310,13 +316,18 @@ function cleanSymbols(text) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function apiGet(base, path, params) {
   const s = loadSettings();
-  if (!keysOk(s)) throw new Error("Add your Alpaca keys first (click Settings at the top).");
+  if (!keysOk(s)) throw new Error(PROXY_URL ? "Enter the site password first (click Settings at the top)." : "Add your Alpaca keys first (click Settings at the top).");
   const qs = params ? "?" + new URLSearchParams(Object.entries(params).filter(([, v]) => v != null)).toString() : "";
-  const url = s[base].replace(/\/$/, "") + path + qs;
+  const url = PROXY_URL
+    ? PROXY_URL.replace(/\/$/, "") + (base === "tradingUrl" ? "/trading" : "/data") + path + qs
+    : s[base].replace(/\/$/, "") + path + qs;
+  const headers = PROXY_URL
+    ? { "X-Site-Password": s.password }
+    : { "APCA-API-KEY-ID": s.keyId, "APCA-API-SECRET-KEY": s.secret, "Accept": "application/json" };
   for (let attempt = 0; attempt < 3; attempt++) {
     let r;
     try {
-      r = await fetch(url, { headers: { "APCA-API-KEY-ID": s.keyId, "APCA-API-SECRET-KEY": s.secret, "Accept": "application/json" } });
+      r = await fetch(url, { headers });
     } catch (e) {
       if (attempt < 2) { await sleep(1000); continue; }
       throw new Error("Couldn't reach Alpaca. Check your internet connection. (If this keeps happening, your browser may be blocking the request — an ad blocker or privacy extension can do this.)");
@@ -327,6 +338,7 @@ async function apiGet(base, path, params) {
     if (!r.ok) {
       const msg = (data && data.message) || text || r.statusText;
       if (/subscription/i.test(msg)) throw new Error(`Your Alpaca plan doesn't include this data (${msg}). In Settings, use the free-plan feeds: IEX and Indicative.`);
+      if (PROXY_URL && r.status === 401) throw new Error("Wrong password. Click Settings and try again.");
       if (r.status === 401 || r.status === 403) throw new Error(`Alpaca rejected your keys (${r.status}: ${msg}). Open Settings and re-paste your Paper account keys.`);
       throw new Error(`Alpaca returned an error (${r.status}): ${msg}`);
     }
@@ -537,13 +549,17 @@ function loadStatus() {
     `Data from Alpaca. Stock feed: <b>${esc(st.stockFeed)}</b>, options feed: <b>${esc(st.optionsFeed)}</b>. ` +
     (st.optionsFeed === "indicative" ? "On Alpaca's free plan, option prices are estimates (“indicative”) and option trades are delayed about 15 minutes. " : "") +
     (st.stockFeed === "iex" ? "Stock prices are real-time from the IEX exchange; volume counts only IEX trades (a small slice of total volume), so relative volume is meaningful but raw volume is not. " : "") +
-    "Your keys stay in this browser. For information only — not trading advice.";
+    (PROXY_URL ? "" : "Your keys stay in this browser. ") + "For information only — not trading advice.";
   return state.status.keysSet;
 }
 
 function openSettings(msg) {
   const st = loadSettings();
-  $("#setKey").value = st.keyId; $("#setSecret").value = st.secret;
+  $("#setKey").value = st.keyId; $("#setSecret").value = st.secret; $("#setPassword").value = st.password;
+  $("#pwFields").classList.toggle("hidden", !PROXY_URL);
+  $("#keyFields").classList.toggle("hidden", !!PROXY_URL);
+  $("#forgetBtn").textContent = PROXY_URL ? "Forget password on this device" : "Remove keys from this device";
+  if (PROXY_URL) $("#settingsIntro").textContent = "Enter the site password to see live data. It's saved in this browser so you only need to enter it once per device.";
   $("#setStockFeed").value = st.stockFeed; $("#setOptFeed").value = st.optionsFeed;
   $("#settingsMsg").textContent = msg || "";
   $("#settingsCard").classList.remove("hidden");
@@ -562,7 +578,7 @@ async function runScan() {
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Scanning';
   try {
     const ok = loadStatus();
-    if (!ok) { renderScanEmpty("Click Settings at the top to add your Alpaca keys."); openSettings(); return; }
+    if (!ok) { renderScanEmpty(PROXY_URL ? "Enter the site password to see data." : "Click Settings at the top to add your Alpaca keys."); openSettings(); return; }
     state.scan = await runScanEngine(state.status.watchlist);
     showErr(state.scan.missing.length ? `No data for: ${state.scan.missing.join(", ")} (check the spelling, or they may not trade on US exchanges).` : "");
     renderMarket();
@@ -817,9 +833,9 @@ $("#settingsBtn").onclick = () => $("#settingsCard").classList.contains("hidden"
 $("#closeSettingsBtn").onclick = () => $("#settingsCard").classList.add("hidden");
 $("#saveSettingsBtn").onclick = () => {
   const cur = loadSettings();
-  const next = { ...cur, keyId: $("#setKey").value.trim(), secret: $("#setSecret").value.trim(),
+  const next = { ...cur, keyId: $("#setKey").value.trim(), secret: $("#setSecret").value.trim(), password: $("#setPassword").value,
                  stockFeed: $("#setStockFeed").value, optionsFeed: $("#setOptFeed").value };
-  if (!next.keyId || !next.secret) { $("#settingsMsg").textContent = "Paste both keys first."; return; }
+  if (!keysOk(next)) { $("#settingsMsg").textContent = PROXY_URL ? "Enter the password first." : "Paste both keys first."; return; }
   const persisted = saveSettings(next);
   clockCache = { t: 0, v: null }; for (const k in barsCache) delete barsCache[k];
   $("#settingsCard").classList.add("hidden");
@@ -828,8 +844,8 @@ $("#saveSettingsBtn").onclick = () => {
 };
 $("#forgetBtn").onclick = () => {
   store.del("settings"); delete mem.settings;
-  $("#setKey").value = ""; $("#setSecret").value = "";
-  $("#settingsMsg").textContent = "Keys removed from this browser.";
+  $("#setKey").value = ""; $("#setSecret").value = ""; $("#setPassword").value = "";
+  $("#settingsMsg").textContent = PROXY_URL ? "Password forgotten on this browser." : "Keys removed from this browser.";
 };
 
 runScan().then(() => { if (state.scan) loadOptions("SPY"); });
