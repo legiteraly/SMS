@@ -59,6 +59,44 @@
   .banner.err { background: var(--err-bg); color: var(--err-text); }
   .hidden { display: none !important; }
 
+  /* ---------- tabs */
+  .tabs { display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+  .tabs button { border: 0; background: transparent; color: var(--text-secondary); padding: 6px 14px; border-radius: 7px; font-weight: 600; }
+  .tabs button.on { background: var(--surface-2); color: var(--text-primary); }
+  body.tab-journal .scanner-only { display: none !important; }
+
+  /* ---------- journal */
+  .auth { max-width: 420px; margin: 30px auto; }
+  .auth label, .jform label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--text-secondary); }
+  .auth input, .jform input, .jform select, .jform textarea { width: 100%; text-transform: none; }
+  input[type=number], input[type=date], input[type=time] { font: inherit; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; color-scheme: dark; }
+  .auth .stack { display: grid; gap: 12px; }
+  .seg { display: flex; gap: 6px; margin-bottom: 16px; }
+  .jform .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .jform .grid .wide { grid-column: 1 / -1; }
+  .jform textarea { min-height: 70px; font-family: inherit; text-transform: none; }
+  .jform h3, .jsub { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; margin: 16px 0 8px; text-transform: uppercase; letter-spacing: .5px; }
+  .charts { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+  @media (max-width: 900px) { .charts { grid-template-columns: 1fr; } }
+  .chart-box { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; min-height: 260px; }
+  .chart-box h3 { margin: 0 0 8px; font-size: 13.5px; font-weight: 600; }
+  .chart-box svg { display: block; width: 100%; overflow: visible; }
+  .chart-box text { fill: var(--text-muted); font-size: 11px; font-family: inherit; }
+  .tbl-notes { max-width: 260px; overflow: hidden; text-overflow: ellipsis; text-align: left !important; color: var(--text-secondary); }
+  td.left, th.left { text-align: left; }
+  .rowbtn { padding: 3px 9px; font-size: 12px; border-radius: 6px; }
+  .rowbtn.danger, button.danger { color: var(--err-text); }
+  .rowbtn.armed, button.danger.armed { background: var(--err-bg); border-color: #6a2a2a; }
+  .tag.open { background: #1d2a3a; color: #8cc2ff; }
+  .tag.stock { background: #2a2a2a; color: var(--text-secondary); }
+  .preview { max-height: 260px; overflow: auto; margin: 10px 0; }
+  .file-drop { border: 1px dashed #4a4a4a; border-radius: 10px; padding: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; max-width: 1000px; }
+  .form-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--text-secondary); }
+  .form-grid input { width: 100%; text-transform: none; font-family: ui-monospace, Consolas, monospace; }
+  input[type=password] { font: inherit; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; }
+
   /* tables */
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -121,6 +159,11 @@
   .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #444; border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .empty { padding: 30px; text-align: center; color: var(--text-secondary); }
+  @media (max-width: 700px) {
+    header { padding: 10px 14px; gap: 10px; } main { padding: 14px 10px 40px; }
+    section.card { padding: 14px 12px; } .bfly { grid-template-columns: 1fr 70px 1fr; }
+    label.check { font-size: 12px; }
+  }
   footer { color: var(--text-muted); font-size: 12px; line-height: 1.6; max-width: 1500px; margin: 0 auto; padding: 0 24px 30px; }
   .info { cursor: help; color: var(--text-muted); font-size: 11px; border: 1px solid var(--text-muted); border-radius: 50%; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; }
 </style>
@@ -128,18 +171,42 @@
 <body>
 <header>
   <h1>Momentum Scanner</h1>
-  <span id="marketPill" class="pill">Market: …</span>
-  <span id="updated" class="muted small"></span>
+  <nav class="tabs" id="tabs">
+    <button data-tab="scanner" class="on">Scanner</button>
+    <button data-tab="journal">Journal</button>
+  </nav>
+  <span id="marketPill" class="pill scanner-only">Market: …</span>
+  <span id="updated" class="muted small scanner-only"></span>
   <span class="spacer"></span>
-  <label class="check"><input type="checkbox" id="autoRefresh"> Auto-refresh every 60s</label>
-  <button id="refreshBtn" class="primary">Refresh</button>
+  <label class="check scanner-only"><input type="checkbox" id="autoRefresh"> Auto-refresh every 60s</label>
+  <button id="settingsBtn" class="scanner-only">Settings</button>
+  <button id="refreshBtn" class="primary scanner-only">Refresh</button>
 </header>
 
-<main>
-  <div id="keysBanner" class="banner warn hidden">
-    <b>Almost there:</b> your Alpaca keys aren't set yet. Open <b>settings.txt</b> in the scanner folder,
-    paste your API Key ID and Secret Key where it says, save the file, then click Refresh.
-  </div>
+<main id="scannerView">
+  <section class="card hidden" id="settingsCard">
+    <div class="card-head"><h2>Settings</h2></div>
+    <p class="muted" id="settingsIntro" style="margin:0 0 14px;line-height:1.55;max-width:760px">
+      Paste your Alpaca <b>Paper</b> account keys. They're saved only in this browser on this device and are sent only to Alpaca,
+      never to GitHub or anyone else. You'll need to enter them once on each device you use.
+    </p>
+    <div class="form-grid hidden" id="pwFields">
+      <label>Site password<input type="password" id="setPassword" autocomplete="current-password" placeholder="Enter the password you were given"></label>
+    </div>
+    <div class="form-grid" id="keyFields">
+      <label>API Key ID<input type="text" id="setKey" autocomplete="off" spellcheck="false" placeholder="PK..."></label>
+      <label>Secret Key<input type="password" id="setSecret" autocomplete="off" spellcheck="false" placeholder="Paste your secret key"></label>
+      <label>Stock data feed<select id="setStockFeed"><option value="iex">IEX (free plan)</option><option value="sip">SIP (paid plan)</option></select></label>
+      <label>Options data feed<select id="setOptFeed"><option value="indicative">Indicative (free plan)</option><option value="opra">OPRA (paid plan)</option></select></label>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button class="primary" id="saveSettingsBtn">Save &amp; scan</button>
+      <button id="closeSettingsBtn">Close</button>
+      <span class="spacer"></span>
+      <button id="forgetBtn" title="Remove your keys from this browser">Remove keys from this device</button>
+    </div>
+    <div id="settingsMsg" class="muted small" style="margin-top:10px"></div>
+  </section>
   <div id="errBanner" class="banner err hidden"></div>
 
   <section class="card">
@@ -196,6 +263,7 @@
         <option value="365">Within 1 year</option>
       </select>
       <button class="primary" id="optLoadBtn">Load</button>
+      <button id="optLogBtn" title="Add a trade on this ticker to your journal">Log a trade</button>
       <span id="optStatus" class="muted small"></span>
     </div>
     <div id="optErr" class="banner err hidden"></div>
@@ -248,10 +316,365 @@
   </section>
 </main>
 
+<main id="journalView" class="hidden">
+  <div id="jErr" class="banner err hidden"></div>
+
+  <!-- log in / sign up -->
+  <section class="card auth hidden" id="jAuth">
+    <div class="seg">
+      <button class="chip on" data-auth="login">Log in</button>
+      <button class="chip" data-auth="signup">Create account</button>
+    </div>
+    <div class="stack">
+      <label>Username<input type="text" id="jUser" autocomplete="username" spellcheck="false"></label>
+      <label>Password<input type="password" id="jPass" autocomplete="current-password"></label>
+      <label id="jInviteWrap" class="hidden">Invite code<input type="text" id="jInvite" autocomplete="off" spellcheck="false"></label>
+      <button class="primary" id="jAuthBtn">Log in</button>
+      <div class="muted small" id="jAuthMsg">Your journal is private: only you can see your trades.</div>
+    </div>
+  </section>
+
+  <div id="jApp" class="hidden">
+    <section class="card">
+      <div class="card-head">
+        <h2>Trade journal</h2>
+        <span class="muted small" id="jWho"></span>
+        <span class="spacer"></span>
+        <button class="primary" id="jNewBtn">+ New trade</button>
+        <button id="jImportBtn">Import CSV</button>
+        <button id="jExportBtn">Export CSV</button>
+        <button id="jLogoutBtn">Log out</button>
+      </div>
+
+      <!-- add / edit form -->
+      <div id="jForm" class="jform hidden">
+        <div class="grid">
+          <label>Ticker<input type="text" id="f_ticker" style="text-transform:uppercase" spellcheck="false"></label>
+          <label>Type<select id="f_asset_type"><option value="stock">Stock</option><option value="option">Option</option></select></label>
+          <label>Side<select id="f_side"><option value="long">Long</option><option value="short">Short</option></select></label>
+          <label class="opt">Call / put<select id="f_option_type"><option value="call">Call</option><option value="put">Put</option></select></label>
+          <label class="opt">Strike<input type="number" step="any" id="f_strike"></label>
+          <label class="opt">Expiration<input type="date" id="f_expiration"></label>
+        </div>
+        <h3>Entry</h3>
+        <div class="grid">
+          <label>Date<input type="date" id="f_opened_date"></label>
+          <label>Time (optional)<input type="time" id="f_opened_time"></label>
+          <label><span id="qtyLabel">Shares</span><input type="number" step="any" min="0" id="f_quantity"></label>
+          <label><span id="entryLabel">Entry price per share</span><input type="number" step="any" min="0" id="f_entry_price"></label>
+        </div>
+        <h3>Exit <span style="text-transform:none;font-weight:400">(leave blank if the trade is still open)</span></h3>
+        <div class="grid">
+          <label>Date<input type="date" id="f_closed_date"></label>
+          <label>Time (optional)<input type="time" id="f_closed_time"></label>
+          <label>Exit price<input type="number" step="any" min="0" id="f_exit_price"></label>
+          <label>Total fees<input type="number" step="any" min="0" id="f_fees"></label>
+        </div>
+        <h3>Notes</h3>
+        <div class="grid">
+          <label>Setup<input type="text" id="f_setup" list="setupList" placeholder="e.g. Breakout"></label>
+          <label class="wide">Notes<textarea id="f_notes" placeholder="Why you took it, what went right or wrong"></textarea></label>
+        </div>
+        <datalist id="setupList"></datalist>
+        <div id="f_scan" class="muted small" style="margin-top:8px"></div>
+        <div style="margin-top:14px;display:flex;gap:8px;align-items:center">
+          <button class="primary" id="jSaveBtn">Save trade</button>
+          <button id="jCancelBtn">Cancel</button>
+          <span id="jFormMsg" class="small" style="color:var(--err-text)"></span>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--border);margin:18px 0 4px">
+      </div>
+
+      <!-- import -->
+      <div id="jImport" class="hidden">
+        <div class="file-drop">
+          <input type="file" id="iFile" accept=".csv,text/csv">
+          <label class="check" style="gap:8px">Broker
+            <select id="iBroker"><option value="auto">Auto-detect</option></select>
+          </label>
+          <button class="primary" id="iReadBtn">Read file</button>
+          <span class="spacer"></span>
+          <button id="iCloseBtn">Close</button>
+        </div>
+        <div class="muted small" style="margin-top:8px">Export your trade history (or "transactions") as a CSV from your broker's website, then choose it here. Buys and sells are paired into trades automatically.</div>
+        <div id="iResult" style="margin-top:12px"></div>
+        <div style="margin-top:10px;display:flex;justify-content:flex-end">
+          <button class="danger" id="iWipeBtn" title="Deletes every trade in your journal">Delete all my trades</button>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--border);margin:18px 0 4px">
+      </div>
+
+      <div class="tiles" id="jTiles" style="margin-top:14px"></div>
+
+      <div class="charts">
+        <div class="chart-box"><h3>Cumulative P&amp;L</h3><div id="jEquity"></div></div>
+        <div class="chart-box"><h3>P&amp;L by setup</h3><div id="jSetups"></div></div>
+      </div>
+
+      <div class="card-head" style="margin-top:20px">
+        <h3 style="margin:0;font-size:13.5px;font-weight:600">Trades</h3>
+        <span class="muted small" id="jCount"></span>
+        <span class="spacer"></span>
+        <button class="chip on" data-jf="all">All</button>
+        <button class="chip" data-jf="open">Open</button>
+        <button class="chip" data-jf="closed">Closed</button>
+        <select id="jSetupFilter"><option value="">All setups</option></select>
+        <input type="text" id="jSearch" placeholder="Ticker" style="width:100px">
+      </div>
+      <div class="table-wrap" style="max-height:640px;overflow-y:auto">
+        <table id="jTable">
+          <thead><tr>
+            <th class="left" data-k="opened_date">Opened</th>
+            <th class="left" data-k="ticker">Ticker</th>
+            <th class="left" data-k="asset_type">Contract</th>
+            <th class="left" data-k="side">Side</th>
+            <th data-k="quantity">Qty</th>
+            <th data-k="entry_price">Entry</th>
+            <th data-k="exit_price">Exit</th>
+            <th data-k="pnl">P&amp;L</th>
+            <th data-k="ret">Return</th>
+            <th data-k="held">Held</th>
+            <th class="left" data-k="setup">Setup</th>
+            <th class="left">Notes</th>
+            <th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
 <footer id="footer"></footer>
 <div id="tooltip" class="hidden"></div>
 
 <script>
+// ===================== Alpaca engine (runs in your browser) =====================
+// Your keys are stored only in this browser (localStorage) and are sent only to Alpaca.
+// Address of your Cloudflare middleman. When set, visitors only need the site password.
+const PROXY_URL = "https://sms-proxy.loam1602.workers.dev";
+
+const DEFAULT_WATCHLIST = ["SPY","QQQ","IWM","AAPL","MSFT","NVDA","AMZN","META","GOOGL","TSLA","AMD","AVGO","NFLX","PLTR","COIN","MSTR","SMCI","ARM","UBER","SHOP","JPM","BAC","XOM","LLY","UNH","BA","DIS","INTC","SOFI","HOOD"];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("scanner." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("scanner." + k, JSON.stringify(v)); return true; } catch { return false; } },
+  del(k) { try { localStorage.removeItem("scanner." + k); } catch {} },
+};
+// In-memory fallback if the browser blocks storage (e.g. private browsing).
+const mem = {};
+function loadSettings() {
+  const s = store.get("settings", null) || mem.settings || {};
+  return {
+    keyId: s.keyId || "", secret: s.secret || "", password: s.password || "",
+    stockFeed: s.stockFeed || "iex", optionsFeed: s.optionsFeed || "indicative",
+    tradingUrl: s.tradingUrl || "https://paper-api.alpaca.markets",
+    dataUrl: s.dataUrl || "https://data.alpaca.markets",
+  };
+}
+function saveSettings(s) { mem.settings = s; return store.set("settings", s); }
+const keysOk = s => PROXY_URL ? !!s.password : !!(s.keyId && s.secret);
+function loadWatchlist() { const w = store.get("watchlist", null) || mem.watchlist; return (w && w.length) ? w : [...DEFAULT_WATCHLIST]; }
+function saveWatchlist(w) { mem.watchlist = w; store.set("watchlist", w); }
+function cleanSymbols(text) {
+  const out = [];
+  for (const t of String(text).toUpperCase().split(/[\s,;]+/)) if (/^[A-Z][A-Z0-9.\-]{0,9}$/.test(t) && !out.includes(t)) out.push(t);
+  return out.slice(0, 150);
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function apiGet(base, path, params) {
+  const s = loadSettings();
+  if (!keysOk(s)) throw new Error(PROXY_URL ? "Enter the site password first (click Settings at the top)." : "Add your Alpaca keys first (click Settings at the top).");
+  const qs = params ? "?" + new URLSearchParams(Object.entries(params).filter(([, v]) => v != null)).toString() : "";
+  const url = PROXY_URL
+    ? PROXY_URL.replace(/\/$/, "") + (base === "tradingUrl" ? "/trading" : "/data") + path + qs
+    : s[base].replace(/\/$/, "") + path + qs;
+  const headers = PROXY_URL
+    ? { "X-Site-Password": s.password }
+    : { "APCA-API-KEY-ID": s.keyId, "APCA-API-SECRET-KEY": s.secret, "Accept": "application/json" };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let r;
+    try {
+      r = await fetch(url, { headers });
+    } catch (e) {
+      if (attempt < 2) { await sleep(1000); continue; }
+      throw new Error("Couldn't reach Alpaca. Check your internet connection. (If this keeps happening, your browser may be blocking the request — an ad blocker or privacy extension can do this.)");
+    }
+    if (r.status === 429 && attempt < 2) { await sleep(3000 * (attempt + 1)); continue; }
+    const text = await r.text();
+    let data = null; try { data = JSON.parse(text); } catch {}
+    if (!r.ok) {
+      const msg = (data && data.message) || text || r.statusText;
+      if (/subscription/i.test(msg)) throw new Error(`Your Alpaca plan doesn't include this data (${msg}). In Settings, use the free-plan feeds: IEX and Indicative.`);
+      if (PROXY_URL && r.status === 401) throw new Error("Wrong password. Click Settings and try again.");
+      if (r.status === 401 || r.status === 403) throw new Error(`Alpaca rejected your keys (${r.status}: ${msg}). Open Settings and re-paste your Paper account keys.`);
+      throw new Error(`Alpaca returned an error (${r.status}): ${msg}`);
+    }
+    return data;
+  }
+  throw new Error("Alpaca is rate-limiting requests. Wait a minute and refresh.");
+}
+async function getAllPages(base, path, params, key) {
+  params = { ...params }; let merged = null;
+  for (let i = 0; i < 50; i++) {
+    const resp = await apiGet(base, path, params);
+    const chunk = resp[key] || (key === "option_contracts" ? [] : {});
+    if (merged == null) merged = chunk;
+    else if (Array.isArray(chunk)) merged.push(...chunk);
+    else for (const [k, v] of Object.entries(chunk)) {
+      if (Array.isArray(v) && Array.isArray(merged[k])) merged[k].push(...v); else merged[k] = v;
+    }
+    if (!resp.next_page_token) break;
+    params.page_token = resp.next_page_token;
+  }
+  return merged || {};
+}
+
+const num = x => { const f = typeof x === "number" ? x : parseFloat(x); return isFinite(f) ? f : null; };
+const pctOf = (a, b) => (a == null || !b) ? null : (a / b - 1) * 100;
+const avg = xs => { xs = xs.filter(x => x != null); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
+const barDate = b => (b && b.t) ? b.t.slice(0, 10) : null;
+const parseTs = ts => ts ? new Date(ts.replace(/(\.\d{3})\d+/, "$1")) : null;
+function addDays(iso, n) { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function localToday() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+
+let clockCache = { t: 0, v: null };
+async function getClock() {
+  if (Date.now() - clockCache.t < 30000 && clockCache.v) return clockCache.v;
+  let c = null; try { c = await apiGet("tradingUrl", "/v2/clock"); } catch {}
+  clockCache = { t: Date.now(), v: c }; return c;
+}
+function marketStatus(clock) {
+  if (!clock || !clock.timestamp) return { isOpen: false, frac: 1, today: localToday() };
+  const today = clock.timestamp.slice(0, 10);   // the timestamp is in New York time
+  if (!clock.is_open) return { isOpen: false, frac: 1, today };
+  const now = parseTs(clock.timestamp), close = parseTs(clock.next_close);
+  if (!now || !close) return { isOpen: true, frac: 1, today };
+  const frac = (now - (close - 390 * 60000)) / (390 * 60000);
+  return { isOpen: true, frac: Math.min(1, Math.max(0.03, frac)), today };
+}
+
+const barsCache = {};
+async function getHistory(symbols, feed) {
+  const need = symbols.filter(s => !barsCache[s] || Date.now() - barsCache[s].t > 15 * 60000);
+  const start = addDays(localToday(), -400);
+  for (let i = 0; i < need.length; i += 50) {
+    const group = need.slice(i, i + 50);
+    const bars = await getAllPages("dataUrl", "/v2/stocks/bars", { symbols: group.join(","), timeframe: "1Day", start, limit: 10000, adjustment: "split", feed, sort: "asc" }, "bars");
+    for (const s of group) barsCache[s] = { t: Date.now(), v: bars[s] || [] };
+  }
+  return Object.fromEntries(symbols.map(s => [s, (barsCache[s] || { v: [] }).v]));
+}
+
+async function runScanEngine(symbols) {
+  const s = loadSettings(), feed = s.stockFeed;
+  const clock = await getClock(); const m = marketStatus(clock);
+  const snaps = {};
+  for (let i = 0; i < symbols.length; i += 100) {
+    const r = await apiGet("dataUrl", "/v2/stocks/snapshots", { symbols: symbols.slice(i, i + 100).join(","), feed });
+    Object.assign(snaps, r.snapshots || r);
+  }
+  const history = await getHistory(symbols, feed);
+  const rows = [], missing = [];
+  for (const sym of symbols) {
+    const snap = snaps[sym];
+    if (!snap) { missing.push(sym); continue; }
+    const daily = snap.dailyBar || {}, prev = snap.prevDailyBar || {}, trade = snap.latestTrade || {};
+    const price = num(trade.p) ?? num(daily.c);
+    const session = barDate(daily);
+    const hist = (history[sym] || []).filter(b => barDate(b) && barDate(b) < (session || "9999"));
+    const closes = [...hist.map(b => num(b.c)), price];
+    const back = n => closes.length > n ? closes[closes.length - 1 - n] : null;
+    const sma = n => closes.length >= n ? avg(closes.slice(-n)) : null;
+    const highs = [...hist.slice(-251).map(b => num(b.h)), num(daily.h), price].filter(h => h != null);
+    const avgVol = avg(hist.slice(-20).map(b => num(b.v)));
+    const todayVol = num(daily.v);
+    const useFrac = (m.isOpen && session === m.today) ? m.frac : 1;
+    rows.push({
+      symbol: sym, price, chg1d: pctOf(price, num(prev.c)), chg5d: pctOf(price, back(5)), chg20d: pctOf(price, back(20)),
+      rvol: (todayVol != null && avgVol) ? todayVol / (avgVol * useFrac) : null, volume: todayVol, avgVolume: avgVol,
+      vsSma20: pctOf(price, sma(20)), vsSma50: pctOf(price, sma(50)), offHigh: highs.length ? pctOf(price, Math.max(...highs)) : null, session,
+    });
+  }
+  const weights = { chg1d: .3, chg5d: .25, chg20d: .2, rvol: .25 };
+  const rank = {};
+  for (const k of Object.keys(weights)) {
+    const vals = rows.map(r => r[k]).filter(v => v != null).sort((a, b) => a - b);
+    rank[k] = {};
+    for (const r of rows) {
+      const v = r[k];
+      rank[k][r.symbol] = v == null ? 0 : vals.length < 2 ? .5 : vals.filter(x => x < v).length / (vals.length - 1);
+    }
+  }
+  for (const r of rows) r.score = Math.round(100 * Object.entries(weights).reduce((a, [k, w]) => a + w * rank[k][r.symbol], 0));
+  return { rows, missing, market: { isOpen: m.isOpen, sessionFraction: m.frac, today: m.today }, feed, fetchedAt: new Date().toISOString() };
+}
+
+function parseOcc(sym) {
+  const m = /^([A-Z.]+?)(\d{6})([CP])(\d{8})$/.exec(sym);
+  if (!m) return null;
+  return { expiration: `20${m[2].slice(0, 2)}-${m[2].slice(2, 4)}-${m[2].slice(4)}`, type: m[3] === "C" ? "call" : "put", strike: parseInt(m[4], 10) / 1000 };
+}
+
+async function runOptionsEngine(symbol, days) {
+  const s = loadSettings();
+  const clock = await getClock(); const { today } = marketStatus(clock);
+  const end = addDays(today, days);
+  let under = {};
+  try {
+    const r = await apiGet("dataUrl", "/v2/stocks/snapshots", { symbols: symbol, feed: s.stockFeed });
+    const sn = (r.snapshots || r)[symbol] || {};
+    const p = num((sn.latestTrade || {}).p) ?? num((sn.dailyBar || {}).c);
+    under = { price: p, chg1d: pctOf(p, num((sn.prevDailyBar || {}).c)) };
+  } catch {}
+  const contracts = {}; let oiNote = null;
+  try {
+    const list = await getAllPages("tradingUrl", "/v2/options/contracts", { underlying_symbols: symbol, status: "active", expiration_date_gte: today, expiration_date_lte: end, limit: 10000 }, "option_contracts");
+    for (const c of list || []) contracts[c.symbol] = c;
+  } catch (e) { oiNote = "Open interest unavailable: " + e.message; }
+  const snaps = await getAllPages("dataUrl", `/v1beta1/options/snapshots/${encodeURIComponent(symbol)}`, { feed: s.optionsFeed, limit: 1000, expiration_date_gte: today, expiration_date_lte: end }, "snapshots");
+  if (!Object.keys(snaps).length && !Object.keys(contracts).length) throw new Error(`No options found for ${symbol} expiring in the next ${days} days.`);
+  const latestSession = Object.values(snaps).reduce((m, v) => { const d = barDate(v.dailyBar) || ""; return d > m ? d : m; }, "");
+  const rows = [];
+  for (const occ of new Set([...Object.keys(snaps), ...Object.keys(contracts)])) {
+    const sn = snaps[occ] || {}, ct = contracts[occ] || {}, info = parseOcc(occ) || {};
+    const exp = ct.expiration_date || info.expiration, typ = ct.type || info.type, strike = num(ct.strike_price) ?? info.strike;
+    if (!exp || !typ || strike == null) continue;
+    const daily = sn.dailyBar || {};
+    const vol = (barDate(daily) === latestSession ? num(daily.v) : 0) || 0;
+    const oi = num(ct.open_interest);
+    const q = sn.latestQuote || {}, bid = num(q.bp), ask = num(q.ap), last = num((sn.latestTrade || {}).p);
+    const mid = (bid != null && ask > 0) ? (bid + ask) / 2 : null;
+    const vwap = num(daily.vw) || last || mid;
+    rows.push({
+      symbol: occ, type: typ, strike, expiration: exp,
+      dte: Math.round((new Date(exp + "T00:00:00Z") - new Date(today + "T00:00:00Z")) / 86400000),
+      volume: vol, oi, volOi: oi ? vol / oi : null, last, bid, ask, mid,
+      iv: num(sn.impliedVolatility), delta: num((sn.greeks || {}).delta),
+      premium: (vol && vwap) ? vol * vwap * 100 : 0, moneyness: pctOf(strike, under.price),
+    });
+  }
+  const calls = rows.filter(r => r.type === "call"), puts = rows.filter(r => r.type === "put");
+  const sum = (a, f) => a.reduce((t, r) => t + (f(r) || 0), 0);
+  const cv = sum(calls, r => r.volume), pv = sum(puts, r => r.volume), coi = sum(calls, r => r.oi), poi = sum(puts, r => r.oi);
+  const byExp = {};
+  for (const r of rows) {
+    const e = byExp[r.expiration] ||= { expiration: r.expiration, dte: r.dte, callVol: 0, putVol: 0, callOi: 0, putOi: 0 };
+    if (r.type === "call") { e.callVol += r.volume; e.callOi += r.oi || 0; } else { e.putVol += r.volume; e.putOi += r.oi || 0; }
+  }
+  const keep = new Map();
+  for (const r of [...rows].sort((a, b) => b.volume - a.volume).slice(0, 400)) if (r.volume || r.oi) keep.set(r.symbol, r);
+  for (const r of [...rows].sort((a, b) => (b.oi || 0) - (a.oi || 0)).slice(0, 200)) if (r.volume || r.oi) keep.set(r.symbol, r);
+  return {
+    symbol, days, today, session: latestSession, underlying: under, feed: s.optionsFeed, oiNote,
+    summary: { contracts: rows.length, callVol: cv, putVol: pv, pcVol: cv ? pv / cv : null, callOi: coi, putOi: poi, pcOi: coi ? poi / coi : null, premium: sum(rows, r => r.premium) },
+    byExpiration: Object.values(byExp).sort((a, b) => a.expiration < b.expiration ? -1 : 1),
+    contracts: [...keep.values()].sort((a, b) => b.volume - a.volume),
+    fetchedAt: new Date().toISOString(),
+  };
+}
+// ===================== end engine =====================
+
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
@@ -286,34 +709,29 @@ function shortDate(iso) {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + (d.getFullYear() !== new Date().getFullYear() ? " '" + String(d.getFullYear()).slice(2) : "");
 }
 
-async function getJSON(url, opts) {
-  const r = await fetch(url, opts);
-  let data;
-  try { data = await r.json(); } catch { throw new Error("The scanner program isn't responding. Is its black window still open?"); }
-  if (!r.ok || data.error) throw new Error(data.error || ("Error " + r.status));
-  return data;
+function loadStatus() {
+  const st = loadSettings();
+  state.status = { keysSet: keysOk(st), watchlist: loadWatchlist(), stockFeed: st.stockFeed, optionsFeed: st.optionsFeed };
+  $("#listText").value = state.status.watchlist.join(", ");
+  $("#footer").innerHTML =
+    `Data from Alpaca. Stock feed: <b>${esc(st.stockFeed)}</b>, options feed: <b>${esc(st.optionsFeed)}</b>. ` +
+    (st.optionsFeed === "indicative" ? "On Alpaca's free plan, option prices are estimates (“indicative”) and option trades are delayed about 15 minutes. " : "") +
+    (st.stockFeed === "iex" ? "Stock prices are real-time from the IEX exchange; volume counts only IEX trades (a small slice of total volume), so relative volume is meaningful but raw volume is not. " : "") +
+    (PROXY_URL ? "" : "Your keys stay in this browser. ") + "For information only — not trading advice.";
+  return state.status.keysSet;
 }
 
-// ---------- status
-async function loadStatus() {
-  try {
-    state.status = await getJSON("/api/status");
-    $("#keysBanner").classList.toggle("hidden", state.status.keysSet);
-    $("#listText").value = state.status.watchlist.join(", ");
-    $("#footer").innerHTML =
-      `Data from Alpaca. Stock feed: <b>${esc(state.status.stockFeed)}</b>, options feed: <b>${esc(state.status.optionsFeed)}</b>. ` +
-      (state.status.optionsFeed === "indicative"
-        ? "On Alpaca's free plan, option prices are estimates (“indicative”) and option trades are delayed about 15 minutes. "
-        : "") +
-      (state.status.stockFeed === "iex"
-        ? "Stock prices are real-time from the IEX exchange; volume counts only IEX trades (a small slice of total volume), so relative volume is meaningful but raw volume is not. "
-        : "") +
-      "For information only — not trading advice.";
-    return state.status.keysSet;
-  } catch (e) {
-    showErr(e.message);
-    return false;
-  }
+function openSettings(msg) {
+  const st = loadSettings();
+  $("#setKey").value = st.keyId; $("#setSecret").value = st.secret; $("#setPassword").value = st.password;
+  $("#pwFields").classList.toggle("hidden", !PROXY_URL);
+  $("#keyFields").classList.toggle("hidden", !!PROXY_URL);
+  $("#forgetBtn").textContent = PROXY_URL ? "Forget password on this device" : "Remove keys from this device";
+  if (PROXY_URL) $("#settingsIntro").textContent = "Enter the site password to see live data. It's saved in this browser so you only need to enter it once per device.";
+  $("#setStockFeed").value = st.stockFeed; $("#setOptFeed").value = st.optionsFeed;
+  $("#settingsMsg").textContent = msg || "";
+  $("#settingsCard").classList.remove("hidden");
+  $("#settingsCard").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function showErr(msg) {
@@ -327,9 +745,9 @@ async function runScan() {
   const btn = $("#refreshBtn");
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Scanning';
   try {
-    const ok = await loadStatus();
-    if (!ok) { renderScanEmpty("Add your keys to settings.txt to start scanning."); return; }
-    state.scan = await getJSON("/api/scan");
+    const ok = loadStatus();
+    if (!ok) { renderScanEmpty(PROXY_URL ? "Enter the site password to see data." : "Click Settings at the top to add your Alpaca keys."); openSettings(); return; }
+    state.scan = await runScanEngine(state.status.watchlist);
     showErr(state.scan.missing.length ? `No data for: ${state.scan.missing.join(", ")} (check the spelling, or they may not trade on US exchanges).` : "");
     renderMarket();
     renderScan();
@@ -383,7 +801,15 @@ function renderScan() {
   rows = sortRows(rows, state.scanSort);
   markSorted($("#scanTable"), state.scanSort);
   $("#scanCount").textContent = `${rows.length} of ${state.scan.rows.length} tickers`;
-  if (!rows.length) return renderScanEmpty("No tickers match this filter right now.");
+  if (!rows.length) {
+    const why = {
+      up: "None of your tickers are up today.",
+      down: "None of your tickers are down today.",
+      rvol: "None of your tickers are trading more than 1.5× their usual volume today. That's normal on a quiet day; click All to see everything.",
+      high: "None of your tickers are within 3% of their 52-week high right now.",
+    }[f] || "No tickers match this filter right now.";
+    return renderScanEmpty(why);
+  }
   $("#scanTable tbody").innerHTML = rows.map(r => `
     <tr class="clickable ${r.symbol === state.selected ? "selected" : ""}" data-sym="${esc(r.symbol)}">
       <td class="sym">${esc(r.symbol)}</td>
@@ -409,7 +835,8 @@ async function loadOptions(sym) {
   $("#optStatus").innerHTML = `<span class="spinner"></span> Loading ${esc(sym)} options…`;
   $("#optErr").classList.add("hidden");
   try {
-    state.opt = await getJSON(`/api/options?symbol=${encodeURIComponent(sym)}&days=${days}`);
+    if (!keysOk(loadSettings())) { openSettings("Add your keys to load options."); $("#optStatus").textContent = ""; return; }
+    state.opt = await runOptionsEngine(sym, +days);
     state.ctLimit = 100;
     $("#optStatus").textContent = `Updated ${new Date(state.opt.fetchedAt).toLocaleTimeString()}` +
       (state.opt.session ? ` · volume for ${shortDate(state.opt.session)}` : "");
@@ -536,7 +963,9 @@ $("#editListBtn").onclick = () => $("#listEditor").classList.toggle("hidden");
 $("#cancelListBtn").onclick = () => $("#listEditor").classList.add("hidden");
 $("#saveListBtn").onclick = async () => {
   try {
-    await getJSON("/api/watchlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ symbols: $("#listText").value }) });
+    const syms = cleanSymbols($("#listText").value);
+    if (!syms.length) throw new Error("Add at least one ticker.");
+    saveWatchlist(syms);
     $("#listEditor").classList.add("hidden");
     runScan();
   } catch (e) { showErr(e.message); }
@@ -568,7 +997,745 @@ $("#autoRefresh").onchange = e => {
   if (e.target.checked) timer = setInterval(() => { runScan(); if (state.opt) loadOptions(state.opt.symbol); }, 60000);
 };
 
-runScan().then(() => { if (state.status && state.status.keysSet) loadOptions("SPY"); });
+$("#settingsBtn").onclick = () => $("#settingsCard").classList.contains("hidden") ? openSettings() : $("#settingsCard").classList.add("hidden");
+$("#closeSettingsBtn").onclick = () => $("#settingsCard").classList.add("hidden");
+$("#saveSettingsBtn").onclick = () => {
+  const cur = loadSettings();
+  const next = { ...cur, keyId: $("#setKey").value.trim(), secret: $("#setSecret").value.trim(), password: $("#setPassword").value,
+                 stockFeed: $("#setStockFeed").value, optionsFeed: $("#setOptFeed").value };
+  if (!keysOk(next)) { $("#settingsMsg").textContent = PROXY_URL ? "Enter the password first." : "Paste both keys first."; return; }
+  const persisted = saveSettings(next);
+  clockCache = { t: 0, v: null }; for (const k in barsCache) delete barsCache[k];
+  $("#settingsCard").classList.add("hidden");
+  if (!persisted) showErr("This browser won't let the page save your keys (private browsing?), so you'll need to re-enter them next visit.");
+  runScan().then(() => { if (state.scan) loadOptions(state.opt ? state.opt.symbol : "SPY"); });
+};
+$("#forgetBtn").onclick = () => {
+  store.del("settings"); delete mem.settings;
+  $("#setKey").value = ""; $("#setSecret").value = ""; $("#setPassword").value = "";
+  $("#settingsMsg").textContent = PROXY_URL ? "Password forgotten on this browser." : "Keys removed from this browser.";
+};
+
+runScan().then(() => { if (state.scan) loadOptions("SPY"); });
+
+// ===================== CSV import: broker auto-detect + parsers =====================
+const BROKERS = {
+  journal: "This journal's format",
+  schwab: "Charles Schwab",
+  fidelity: "Fidelity",
+  robinhood: "Robinhood",
+  webull: "Webull",
+  etrade: "E*TRADE",
+  ibkr: "Interactive Brokers",
+  tastytrade: "tastytrade",
+};
+
+// ---- CSV parsing (handles quotes, commas and line breaks inside quotes)
+function parseCSV(text) {
+  text = text.replace(/^﻿/, "");
+  const rows = []; let row = [], field = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+      else field += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows.map(r => r.map(s => s.trim())).filter(r => r.some(x => x !== ""));
+}
+
+const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// Which header names identify each broker's export.
+const SIGNATURES = {
+  journal: ["dateopened", "entryprice", "assettype"],
+  tastytrade: ["instrumenttype", "underlyingsymbol", "action"],
+  robinhood: ["transcode", "activitydate", "instrument"],
+  fidelity: ["rundate", "action", "symbol"],
+  schwab: ["action", "symbol", "feescomm"],
+  etrade: ["transactiondate", "transactiontype", "securitytype"],
+  webull: ["filledtime", "side", "symbol"],
+  ibkr_flex: ["tradeprice", "buysell", "assetclass"],
+};
+
+// Find the header row (some exports have title lines first) and detect the broker.
+function detectBroker(rows) {
+  if (rows.some(r => r[0] === "Trades" && r[1] === "Header")) return { broker: "ibkr", headerIndex: -1 };
+  for (let i = 0; i < Math.min(rows.length, 15); i++) {
+    const h = rows[i].map(norm);
+    for (const [b, sig] of Object.entries(SIGNATURES))
+      if (sig.every(s => h.includes(s))) return { broker: b === "ibkr_flex" ? "ibkr" : b, headerIndex: i };
+  }
+  return { broker: null, headerIndex: -1 };
+}
+
+function findHeader(rows, broker) {
+  const sig = broker === "ibkr" ? SIGNATURES.ibkr_flex : SIGNATURES[broker];
+  for (let i = 0; i < Math.min(rows.length, 15); i++) {
+    const h = rows[i].map(norm);
+    if (sig.filter(s => h.includes(s)).length >= Math.min(2, sig.length)) return i;
+  }
+  return 0;
+}
+
+function toObjects(rows, headerIndex) {
+  const header = rows[headerIndex].map(norm);
+  return rows.slice(headerIndex + 1)
+    .filter(r => r.length >= Math.min(3, header.length))
+    .map(r => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ""])));
+}
+
+// ---- value helpers
+function parseMoney(s) {
+  if (s == null) return null;
+  s = String(s).trim();
+  if (!s || s === "--") return null;
+  const neg = /^\(.*\)$/.test(s) || /^-/.test(s.replace(/[$\s]/g, ""));
+  const n = parseFloat(s.replace(/[^0-9.]/g, ""));
+  return isFinite(n) ? (neg ? -n : n) : null;
+}
+const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const pad = n => String(n).padStart(2, "0");
+const yr = y => (String(y).length === 2 ? 2000 + +y : +y);
+
+// Returns { date: "YYYY-MM-DD", time: "HH:MM" | null }
+function parseDateTime(s) {
+  s = String(s || "").trim().replace(/\s+as of.*$/i, "");
+  let m, date = null, time = null;
+  if ((m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) date = `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  else if ((m = /(\d{4})(\d{2})(\d{2})(?!\d)/.exec(s)) && +m[2] <= 12) date = `${m[1]}-${m[2]}-${m[3]}`;
+  else if ((m = /(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(s))) date = `${yr(m[3])}-${pad(m[1])}-${pad(m[2])}`;
+  else if ((m = /(\d{1,2})[- ]([A-Za-z]{3})[a-z]*[- ,]+(\d{2,4})/.exec(s)) && MONTHS[m[2].toLowerCase()]) date = `${yr(m[3])}-${pad(MONTHS[m[2].toLowerCase()])}-${pad(m[1])}`;
+  else if ((m = /([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})/.exec(s)) && MONTHS[m[1].toLowerCase()]) date = `${m[3]}-${pad(MONTHS[m[1].toLowerCase()])}-${pad(m[2])}`;
+  const iso = /T(\d{2}):(\d{2})/.exec(s), compact = /;(\d{2})(\d{2})\d{2}/.exec(s);
+  if (iso || compact) time = `${(iso || compact)[1]}:${(iso || compact)[2]}`;
+  else if ((m = /(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?/.exec(s.replace(/^\S*\d{4}\S*/, "")))) {
+    let h = +m[1];
+    if (m[3]) { const pm = /p/i.test(m[3]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; }
+    time = `${pad(h)}:${m[2]}`;
+  }
+  return { date, time };
+}
+
+// Recognise an option from the many ways brokers write it.
+// Returns { underlying, expiration, type, strike } or null.
+function parseOptionText(s) {
+  s = String(s || "").trim();
+  let m;
+  // OCC: AAPL261219C00250000  /  "AAPL  261219C00250000"
+  if ((m = /^-?([A-Z.]{1,6})\s*(\d{2})(\d{2})(\d{2})([CP])(\d{8})$/.exec(s)))
+    return { underlying: m[1], expiration: `20${m[2]}-${m[3]}-${m[4]}`, type: m[5] === "C" ? "call" : "put", strike: +m[6] / 1000 };
+  // Fidelity: -AAPL261219C250 or -AAPL261219C252.5
+  if ((m = /^-?([A-Z.]{1,6})(\d{2})(\d{2})(\d{2})([CP])(\d+(?:\.\d+)?)$/.exec(s)))
+    return { underlying: m[1], expiration: `20${m[2]}-${m[3]}-${m[4]}`, type: m[5] === "C" ? "call" : "put", strike: +m[6] };
+  // Schwab: AAPL 12/19/2026 250.00 C
+  if ((m = /^([A-Z.]{1,6}) (\d{1,2})\/(\d{1,2})\/(\d{2,4}) \$?([\d.]+) ([CP])\b/i.exec(s)))
+    return { underlying: m[1], expiration: `${yr(m[4])}-${pad(m[2])}-${pad(m[3])}`, type: /c/i.test(m[6]) ? "call" : "put", strike: +m[5] };
+  // Robinhood: AAPL 12/19/2026 Call $250.00
+  if ((m = /^([A-Z.]{1,6}) (\d{1,2})\/(\d{1,2})\/(\d{2,4}) (Call|Put) \$?([\d.,]+)/i.exec(s)))
+    return { underlying: m[1], expiration: `${yr(m[4])}-${pad(m[2])}-${pad(m[3])}`, type: m[5].toLowerCase(), strike: parseMoney(m[6]) };
+  // IBKR: AAPL 19DEC26 250 C
+  if ((m = /^([A-Z.]{1,6}) (\d{1,2})([A-Z]{3})(\d{2}) ([\d.]+) ([CP])$/i.exec(s)) && MONTHS[m[3].toLowerCase()])
+    return { underlying: m[1], expiration: `20${m[4]}-${pad(MONTHS[m[3].toLowerCase()])}-${pad(m[2])}`, type: /c/i.test(m[6]) ? "call" : "put", strike: +m[5] };
+  // E*TRADE: AAPL Dec 19 '26 $250 Call
+  if ((m = /^([A-Z.]{1,6}) ([A-Za-z]{3}) (\d{1,2}) '?(\d{2,4}) \$?([\d.]+) (Call|Put)/i.exec(s)) && MONTHS[m[2].toLowerCase()])
+    return { underlying: m[1], expiration: `${yr(m[4])}-${pad(MONTHS[m[2].toLowerCase()])}-${pad(m[3])}`, type: m[6].toLowerCase(), strike: +m[5] };
+  // Fidelity description: CALL (AAPL) APPLE INC DEC 19 26 $250 (100 SHS)
+  if ((m = /(CALL|PUT) \(([A-Z.]{1,6})\).*? ([A-Z]{3}) (\d{1,2}) (\d{2}) \$([\d.]+)/i.exec(s)) && MONTHS[m[3].toLowerCase()])
+    return { underlying: m[2], expiration: `20${m[5]}-${pad(MONTHS[m[3].toLowerCase()])}-${pad(m[4])}`, type: m[1].toLowerCase(), strike: +m[6] };
+  return null;
+}
+
+// A "fill" is one buy or sell. Fills get paired into round-trip trades later.
+function fill({ when, ticker, option, action, qty, price, fees, effect }) {
+  const dt = parseDateTime(when);
+  if (!dt.date || !qty || price == null) return null;
+  const o = option || null;
+  const t = (o ? o.underlying : String(ticker || "").toUpperCase().replace(/[^A-Z0-9.\-]/g, ""));
+  if (!t) return null;
+  return {
+    date: dt.date, time: dt.time, ticker: t, asset: o ? "option" : "stock",
+    option_type: o ? o.type : null, strike: o ? o.strike : null, expiration: o ? o.expiration : null,
+    action, qty: Math.abs(qty), price: Math.abs(price), fees: Math.abs(fees || 0), effect: effect || null,
+  };
+}
+
+// ---- per-broker row readers -> fills
+const READERS = {
+  schwab(r) {
+    const a = r.action.toLowerCase();
+    let action = /buy|bought|cover/.test(a) ? "buy" : /sell|sold/.test(a) ? "sell" : null;
+    const option = parseOptionText(r.symbol) || parseOptionText(r.description);
+    if (/expire/.test(a) && option) return fill({ when: r.date, option, action: "expire", qty: parseMoney(r.quantity), price: 0 });
+    if (!action) return null;
+    return fill({ when: r.date, ticker: r.symbol, option, action, qty: parseMoney(r.quantity), price: parseMoney(r.price),
+      fees: parseMoney(r.feescomm), effect: /open/.test(a) ? "open" : /close/.test(a) ? "close" : null });
+  },
+  fidelity(r) {
+    const a = r.action.toUpperCase();
+    const option = parseOptionText(r.symbol) || parseOptionText(r.action);
+    if (/EXPIRED/.test(a) && option) return fill({ when: r.rundate, option, action: "expire", qty: parseMoney(r.quantity), price: 0 });
+    const action = /YOU BOUGHT|BOUGHT/.test(a) ? "buy" : /YOU SOLD|SOLD/.test(a) ? "sell" : null;
+    if (!action) return null;
+    return fill({ when: r.rundate, ticker: r.symbol, option, action, qty: parseMoney(r.quantity), price: parseMoney(r.price),
+      fees: (parseMoney(r.commission) || 0) + (parseMoney(r.fees) || 0), effect: /OPENING/.test(a) ? "open" : /CLOSING/.test(a) ? "close" : null });
+  },
+  robinhood(r) {
+    const code = r.transcode.toUpperCase();
+    const option = parseOptionText(r.description);
+    if (code === "OEXP" && option) return fill({ when: r.activitydate, option, action: "expire", qty: parseMoney(String(r.quantity).replace(/S$/, "")), price: 0 });
+    const map = { BUY: ["buy"], SELL: ["sell"], BTO: ["buy", "open"], STC: ["sell", "close"], STO: ["sell", "open"], BTC: ["buy", "close"] };
+    if (!map[code]) return null;
+    return fill({ when: r.activitydate, ticker: r.instrument, option: ["BTO", "STC", "STO", "BTC"].includes(code) ? option : null,
+      action: map[code][0], effect: map[code][1], qty: parseMoney(r.quantity), price: parseMoney(r.price) });
+  },
+  webull(r) {
+    if (r.status && !/filled/i.test(r.status)) return null;
+    const option = parseOptionText(r.symbol) || parseOptionText(r.name);
+    return fill({ when: r.filledtime || r.placedtime, ticker: r.symbol, option, action: /buy/i.test(r.side) ? "buy" : "sell",
+      qty: parseMoney(r.filled || r.totalqty), price: parseMoney(r.avgprice || r.price) });
+  },
+  etrade(r) {
+    const t = r.transactiontype.toLowerCase();
+    const option = /opt/i.test(r.securitytype) ? (parseOptionText(r.symbol) || parseOptionText(r.description)) : null;
+    if (/expir/.test(t) && option) return fill({ when: r.transactiondate, option, action: "expire", qty: parseMoney(r.quantity), price: 0 });
+    const action = /bought|buy|cover/.test(t) ? "buy" : /sold|sell/.test(t) ? "sell" : null;
+    if (!action) return null;
+    return fill({ when: r.transactiondate, ticker: r.symbol, option, action, qty: parseMoney(r.quantity), price: parseMoney(r.price),
+      fees: parseMoney(r.commission), effect: /open|short/.test(t) ? "open" : /close|cover/.test(t) ? "close" : null });
+  },
+  ibkr(r) {
+    const cls = (r.assetclass || r.assetcategory || "").toUpperCase();
+    if (cls && !/STK|OPT|STOCK|EQUITY|OPTION/.test(cls)) return null;
+    const isOpt = /OPT/.test(cls);
+    let option = null;
+    if (isOpt) {
+      option = parseOptionText(r.symbol);
+      if (!option && r.strike && r.expiry) {
+        const e = parseDateTime(r.expiry).date;
+        option = { underlying: (r.underlyingsymbol || r.symbol.split(" ")[0]).toUpperCase(), expiration: e, type: /^c/i.test(r.putcall) ? "call" : "put", strike: +r.strike };
+      }
+    }
+    const qty = parseMoney(r.quantity);
+    const side = r.buysell ? (/buy/i.test(r.buysell) ? "buy" : "sell") : (qty >= 0 ? "buy" : "sell");
+    const code = (r.openclose || r.opencloseindicator || r.code || "").toUpperCase();
+    return fill({ when: r.datetime || r.tradedate || r.date, ticker: r.symbol, option, action: side, qty,
+      price: parseMoney(r.tradeprice || r.tprice), fees: parseMoney(r.ibcommission || r.commfee),
+      effect: /(^|;)O($|;)/.test(code) ? "open" : /(^|;)C($|;)/.test(code) ? "close" : null });
+  },
+  tastytrade(r) {
+    const inst = (r.instrumenttype || "").toLowerCase();
+    if (!/equity/.test(inst)) return null;  // "Equity" or "Equity Option"
+    const isOpt = /option/.test(inst);
+    const option = isOpt ? {
+      underlying: (r.underlyingsymbol || r.rootsymbol).toUpperCase(),
+      expiration: parseDateTime(r.expirationdate).date, type: /c/i.test(r.callorput) ? "call" : "put", strike: parseMoney(r.strikeprice),
+    } : null;
+    const a = (r.action || "").toUpperCase();
+    const qty = parseMoney(r.quantity), mult = parseMoney(r.multiplier) || (isOpt ? 100 : 1);
+    if (!a && /expir/i.test(r.subtype || r.description) && option) return fill({ when: r.date, option, action: "expire", qty, price: 0 });
+    if (!a) return null;
+    const value = parseMoney(r.value);
+    const price = value != null && qty ? Math.abs(value) / (qty * mult) : parseMoney(r.averageprice);
+    return fill({ when: r.date, ticker: r.underlyingsymbol || r.symbol, option, action: /BUY/.test(a) ? "buy" : "sell",
+      effect: /OPEN/.test(a) ? "open" : /CLOSE/.test(a) ? "close" : null, qty, price,
+      fees: (parseMoney(r.commissions) || 0) + (parseMoney(r.fees) || 0) });
+  },
+};
+
+function readIbkrActivity(rows) {
+  const out = []; let header = null;
+  for (const r of rows) {
+    if (r[0] !== "Trades") continue;
+    if (r[1] === "Header") { header = r.map(norm); continue; }
+    if (r[1] !== "Data" || !header || !/order/i.test(r[2] || "Order")) continue;
+    const o = Object.fromEntries(header.map((h, i) => [h, r[i] ?? ""]));
+    if (o.datadiscriminator && !/order|trade/i.test(o.datadiscriminator)) continue;
+    out.push(o);
+  }
+  return out;
+}
+
+// ---- pair fills into trades (first-in, first-out)
+function pairFills(fills) {
+  fills = fills.filter(Boolean).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+  const books = new Map(); const done = [];
+  const key = f => [f.ticker, f.asset, f.option_type, f.strike, f.expiration].join("|");
+  for (const f of fills) {
+    const k = key(f);
+    if (!books.has(k)) books.set(k, []);
+    const lots = books.get(k);
+    let remaining = f.qty;
+    const feePer = f.qty ? f.fees / f.qty : 0;
+    // Close existing lots on the opposite side (or any side when an option expires).
+    const closes = f.action === "expire" ? [...lots] : lots.filter(l => (l.side === "long") === (f.action === "sell"));
+    while (remaining > 1e-9 && closes.length && f.effect !== "open") {
+      const lot = closes[0];
+      const q = Math.min(lot.qty, remaining);
+      done.push({
+        opened_date: lot.date, opened_time: lot.time, closed_date: f.date, closed_time: f.time,
+        ticker: f.ticker, asset_type: f.asset, option_type: f.option_type, strike: f.strike, expiration: f.expiration,
+        side: lot.side, quantity: round(q), entry_price: round(lot.price), exit_price: round(f.price),
+        fees: round(lot.feePer * q + feePer * q), setup: null, notes: f.action === "expire" ? "Expired" : null,
+      });
+      lot.qty -= q; remaining -= q;
+      if (lot.qty <= 1e-9) { lots.splice(lots.indexOf(lot), 1); closes.shift(); }
+    }
+    if (remaining > 1e-9 && f.action !== "expire" && f.effect !== "close")
+      lots.push({ side: f.action === "buy" ? "long" : "short", qty: remaining, price: f.price, date: f.date, time: f.time, feePer });
+  }
+  // Whatever is left is still open.
+  for (const [k, lots] of books) for (const l of lots) {
+    const [ticker, asset, option_type, strike, expiration] = k.split("|");
+    done.push({ opened_date: l.date, opened_time: l.time, closed_date: null, closed_time: null, ticker, asset_type: asset,
+      option_type: option_type || null, strike: strike ? +strike : null, expiration: expiration || null, side: l.side,
+      quantity: round(l.qty), entry_price: round(l.price), exit_price: null, fees: round(l.feePer * l.qty), setup: null, notes: null });
+  }
+  return done.sort((a, b) => (a.opened_date + (a.opened_time || "")).localeCompare(b.opened_date + (b.opened_time || "")));
+}
+const round = v => v == null ? null : Math.round(v * 10000) / 10000;
+
+// ---- journal's own format (already one row per trade)
+function readJournalRows(objs) {
+  return objs.map(r => ({
+    opened_date: parseDateTime(r.dateopened).date, opened_time: parseDateTime(r.timeopened).time || (r.timeopened || null),
+    closed_date: parseDateTime(r.dateclosed).date, closed_time: parseDateTime(r.timeclosed).time || (r.timeclosed || null),
+    ticker: (r.ticker || "").toUpperCase(), asset_type: /opt/i.test(r.assettype) ? "option" : "stock",
+    option_type: /call/i.test(r.optiontype) ? "call" : /put/i.test(r.optiontype) ? "put" : null,
+    strike: parseMoney(r.strike), expiration: parseDateTime(r.expiration).date,
+    side: /short/i.test(r.side) ? "short" : "long", quantity: parseMoney(r.quantity),
+    entry_price: parseMoney(r.entryprice), exit_price: parseMoney(r.exitprice), fees: parseMoney(r.fees),
+    setup: r.setup || null, notes: r.notes || null, scan_score: parseMoney(r.scanscore), scan_rvol: parseMoney(r.scanrvol),
+  })).filter(t => t.ticker && t.opened_date && t.quantity != null && t.entry_price != null);
+}
+
+// Main entry: returns { broker, trades, skipped, error }
+function importCSV(text, chosen) {
+  const rows = parseCSV(text);
+  if (!rows.length) return { error: "That file looks empty." };
+  const det = detectBroker(rows);
+  const broker = chosen && chosen !== "auto" ? chosen : det.broker;
+  if (!broker) return { error: "Couldn't tell which broker this file is from. Pick your broker from the list and try again." };
+
+  if (broker === "ibkr" && rows.some(r => r[0] === "Trades" && r[1] === "Header")) {
+    const objs = readIbkrActivity(rows);
+    const fills = objs.map(READERS.ibkr);
+    return { broker, trades: pairFills(fills), skipped: fills.filter(f => !f).length, rows: objs.length };
+  }
+  const hi = det.broker === broker && det.headerIndex >= 0 ? det.headerIndex : findHeader(rows, broker);
+  const objs = toObjects(rows, hi);
+  if (broker === "journal") {
+    const trades = readJournalRows(objs);
+    return { broker, trades, skipped: objs.length - trades.length, rows: objs.length };
+  }
+  const reader = READERS[broker];
+  let fills;
+  try { fills = objs.map(r => { try { return reader(r); } catch { return null; } }); }
+  catch (e) { return { error: "Couldn't read this file as " + BROKERS[broker] + "." }; }
+  const good = fills.filter(Boolean);
+  if (!good.length) return { error: `Didn't find any buys or sells in this file as ${BROKERS[broker]}. If that's the wrong broker, pick another from the list.` };
+  return { broker, trades: pairFills(good), skipped: objs.length - good.length, rows: objs.length };
+}
+
+// Export trades to this journal's CSV format.
+const JOURNAL_COLS = ["date_opened","time_opened","date_closed","time_closed","ticker","asset_type","option_type","strike","expiration","side","quantity","entry_price","exit_price","fees","setup","notes","scan_score","scan_rvol"];
+function exportCSV(trades) {
+  const q = v => v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  const map = { date_opened: "opened_date", time_opened: "opened_time", date_closed: "closed_date", time_closed: "closed_time" };
+  return [JOURNAL_COLS.join(","), ...trades.map(t => JOURNAL_COLS.map(c => q(t[map[c] || c])).join(","))].join("\r\n");
+}
+// ===================== end CSV import =====================
+
+
+// ===================== Journal =====================
+const J = { token: store.get("jtoken", null), user: store.get("juser", null), trades: [], filter: "all",
+            sort: { key: "opened_date", dir: -1 }, editing: null, pending: null, authMode: "login", parsed: null };
+const DEFAULT_SETUPS = ["Breakout", "Unusual options flow", "Gap and go", "Pullback to 20-day", "Relative volume spike", "Earnings play"];
+
+async function jApi(method, path, body) {
+  if (!PROXY_URL) throw new Error("The journal needs the middleman server, which isn't set up on this copy of the site.");
+  let r;
+  try {
+    r = await fetch(PROXY_URL.replace(/\/$/, "") + "/journal" + path, {
+      method, headers: { ...(J.token ? { Authorization: "Bearer " + J.token } : {}), ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch { throw new Error("Couldn't reach the journal server. Check your internet connection."); }
+  let data = {}; try { data = await r.json(); } catch {}
+  if (r.status === 401 && J.token && !/\/(login|signup)$/.test(path)) { jSignedOut(); throw new Error("Your login expired. Please log in again."); }
+  if (!r.ok) throw new Error(data.message || ("Error " + r.status));
+  return data;
+}
+function jErr(msg) { const b = $("#jErr"); b.textContent = msg || ""; b.classList.toggle("hidden", !msg); }
+
+// ---- P&L math
+const mult = t => t.asset_type === "option" ? 100 : 1;
+const isClosed = t => t.exit_price != null && t.closed_date;
+function pnlOf(t) {
+  if (!isClosed(t)) return null;
+  return (t.exit_price - t.entry_price) * t.quantity * mult(t) * (t.side === "short" ? -1 : 1) - (t.fees || 0);
+}
+function retOf(t) { const p = pnlOf(t), cost = t.entry_price * t.quantity * mult(t); return p == null || !cost ? null : p / cost * 100; }
+function heldDays(t) { if (!isClosed(t)) return null; return Math.round((new Date(t.closed_date) - new Date(t.opened_date)) / 86400000); }
+const usd = (v, sign = true) => !isNum(v) ? "—" : (sign && v > 0 ? "+" : v < 0 ? "−" : "") + "$" + Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: Math.abs(v) < 1000 ? 2 : 0, maximumFractionDigits: Math.abs(v) < 1000 ? 2 : 0 });
+const usdCell = v => !isNum(v) ? '<span class="muted">—</span>' : `<span class="${v > 0 ? "up" : v < 0 ? "down" : ""}">${usd(v)}</span>`;
+const fmtQty = v => isNum(v) ? (+v.toFixed(4)).toLocaleString() : "—";
+const fmtPx = v => isNum(v) ? (v < 1 ? v.toFixed(3).replace(/0$/, "") : v.toFixed(2)) : "—";
+function contractLabel(t) {
+  if (t.asset_type !== "option") return '<span class="tag stock" style="margin-left:0">STOCK</span>';
+  const k = t.strike % 1 ? t.strike.toFixed(2) : t.strike;
+  return `$${k} <span class="tag ${t.option_type}">${(t.option_type || "").toUpperCase()}</span> <span class="muted">${t.expiration ? shortDate(t.expiration) : ""}</span>`;
+}
+
+// ---- auth
+function jSignedOut() {
+  J.token = null; J.user = null; J.trades = [];
+  store.del("jtoken"); store.del("juser");
+  J.loaded = false; setAuthMode("login");
+  renderJournal();
+}
+function setAuthMode(mode) {
+  J.authMode = mode;
+  $$("[data-auth]").forEach(b => b.classList.toggle("on", b.dataset.auth === mode));
+  $("#jInviteWrap").classList.toggle("hidden", mode !== "signup");
+  $("#jAuthBtn").textContent = mode === "signup" ? "Create account" : "Log in";
+  $("#jPass").autocomplete = mode === "signup" ? "new-password" : "current-password";
+  $("#jAuthMsg").textContent = mode === "signup"
+    ? "You'll need the invite code from the site owner. Usernames: 3–30 letters or numbers. Passwords: 8+ characters."
+    : "Your journal is private: only you can see your trades.";
+}
+async function doAuth() {
+  const btn = $("#jAuthBtn"); btn.disabled = true;
+  $("#jAuthMsg").textContent = "";
+  try {
+    const body = { username: $("#jUser").value.trim(), password: $("#jPass").value };
+    if (J.authMode === "signup") body.invite = $("#jInvite").value.trim();
+    const r = await jApi("POST", "/" + J.authMode, body);
+    J.token = r.token; J.user = r.username;
+    store.set("jtoken", r.token); store.set("juser", r.username);
+    $("#jPass").value = ""; $("#jInvite").value = "";
+    await loadTrades();
+    if (J.pending) { openForm(null, J.pending); J.pending = null; }
+  } catch (e) {
+    $("#jAuthMsg").innerHTML = `<span style="color:var(--err-text)">${esc(e.message)}</span>`;
+  } finally { btn.disabled = false; }
+}
+
+async function loadTrades() {
+  jErr("");
+  try { J.trades = (await jApi("GET", "/trades")).trades || []; }
+  catch (e) { jErr(e.message); }
+  renderJournal();
+}
+
+// ---- rendering
+function renderJournal() {
+  const inApp = !!J.token;
+  $("#jAuth").classList.toggle("hidden", inApp);
+  $("#jApp").classList.toggle("hidden", !inApp);
+  if (!inApp) return;
+  $("#jWho").textContent = "Logged in as " + J.user;
+  const setups = [...new Set([...DEFAULT_SETUPS, ...J.trades.map(t => t.setup).filter(Boolean)])].sort();
+  $("#setupList").innerHTML = setups.map(s => `<option value="${esc(s)}">`).join("");
+  const sel = $("#jSetupFilter"), cur = sel.value;
+  const used = [...new Set(J.trades.map(t => t.setup).filter(Boolean))].sort();
+  sel.innerHTML = `<option value="">All setups</option>` + used.map(s => `<option ${s === cur ? "selected" : ""}>${esc(s)}</option>`).join("");
+  renderStats(); renderEquity(); renderSetups(); renderTradeTable();
+}
+
+function renderStats() {
+  const closed = J.trades.filter(isClosed), open = J.trades.length - closed.length;
+  const p = closed.map(pnlOf), wins = p.filter(x => x > 0), losses = p.filter(x => x <= 0);
+  const total = p.reduce((a, b) => a + b, 0);
+  const gw = wins.reduce((a, b) => a + b, 0), gl = -losses.reduce((a, b) => a + b, 0);
+  const bySetup = setupStats();
+  const best = bySetup.filter(s => s.name !== "No setup").sort((a, b) => b.pnl - a.pnl)[0];
+  const tile = (label, value, sub) => `<div class="tile"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub}</div></div>`;
+  $("#jTiles").innerHTML = [
+    tile("Total P&amp;L", usdCell(total), `${closed.length} closed trade${closed.length === 1 ? "" : "s"}`),
+    tile("Win rate", closed.length ? Math.round(wins.length / closed.length * 100) + "%" : "—", `${wins.length} wins · ${losses.length} losses`),
+    tile("Profit factor", gl ? (gw / gl).toFixed(2) : wins.length ? "∞" : "—", "gross wins ÷ gross losses"),
+    tile("Average win", wins.length ? usdCell(gw / wins.length) : "—", "per winning trade"),
+    tile("Average loss", losses.length ? usdCell(-gl / losses.length) : "—", "per losing trade"),
+    tile("Open trades", open, open ? "not counted in P&amp;L yet" : "none right now"),
+    tile("Best setup", best ? esc(best.name) : "—", best ? usd(best.pnl) + " total" : "tag trades to see this"),
+  ].join("");
+}
+
+function setupStats() {
+  const m = new Map();
+  for (const t of J.trades.filter(isClosed)) {
+    const k = t.setup || "No setup";
+    const s = m.get(k) || { name: k, pnl: 0, n: 0, wins: 0 };
+    const p = pnlOf(t); s.pnl += p; s.n++; if (p > 0) s.wins++;
+    m.set(k, s);
+  }
+  return [...m.values()];
+}
+
+const SVGNS = "http://www.w3.org/2000/svg";
+function niceTicks(min, max, count = 4) {
+  if (min === max) { min -= 1; max += 1; }
+  const step0 = (max - min) / count, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= step0);
+  const out = [];
+  for (let v = Math.floor(min / step) * step; ; v += step) { out.push(+v.toFixed(10)); if (v >= max - 1e-9) break; }
+  return out;
+}
+const shortMoney = v => (v < 0 ? "−" : "") + "$" + compact(Math.abs(v));
+
+function renderEquity() {
+  const box = $("#jEquity");
+  const closed = J.trades.filter(isClosed).sort((a, b) => (a.closed_date + (a.closed_time || "")).localeCompare(b.closed_date + (b.closed_time || "")));
+  if (closed.length < 2) { box.innerHTML = `<div class="empty">Close at least two trades to see your P&amp;L over time.</div>`; return; }
+  let cum = 0; const pts = closed.map(t => ({ t, p: pnlOf(t), c: (cum += pnlOf(t)) }));
+  const W = Math.max(280, box.clientWidth || 600), H = 220, L = 54, R = 10, T = 8, B = 24;
+  const ys = [0, ...pts.map(p => p.c)], ticks = niceTicks(Math.min(...ys), Math.max(...ys));
+  const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const X = i => L + (i / (pts.length - 1)) * (W - L - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Cumulative profit and loss over ${pts.length} closed trades">`;
+  for (const v of ticks) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? "#555" : "#2c2c2c"}" stroke-width="1"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${shortMoney(v)}</text>`;
+  const n = Math.min(5, pts.length);
+  for (let k = 0; k < n; k++) { const i = Math.round(k * (pts.length - 1) / (n - 1)); s += `<text x="${X(i)}" y="${H - 6}" text-anchor="${k === 0 ? "start" : k === n - 1 ? "end" : "middle"}">${shortDate(pts[i].t.closed_date)}</text>`; }
+  s += `<path d="${pts.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(p.c).toFixed(1)).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  s += `<line id="eqX" y1="${T}" y2="${H - B}" stroke="#777" stroke-width="1" visibility="hidden"/><circle id="eqDot" r="4.5" fill="var(--accent)" stroke="var(--surface-2)" stroke-width="2" visibility="hidden"/>`;
+  s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="eqHit"/></svg>`;
+  box.innerHTML = s;
+  const svg = box.querySelector("svg"), tt = $("#tooltip");
+  const hit = box.querySelector("#eqHit"), xl = box.querySelector("#eqX"), dot = box.querySelector("#eqDot");
+  hit.addEventListener("mousemove", ev => {
+    const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * (W / r.width);
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((x - L) / (W - L - R) * (pts.length - 1))));
+    const p = pts[i];
+    xl.setAttribute("x1", X(i)); xl.setAttribute("x2", X(i)); xl.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(p.c)); dot.setAttribute("visibility", "visible");
+    tt.innerHTML = `<div class="tt-title">${shortDate(p.t.closed_date)} · ${esc(p.t.ticker)}</div>
+      <div class="tt-row"><span>This trade</span><b>${usd(p.p)}</b></div><div class="tt-row"><span>Running total</span><b>${usd(p.c)}</b></div>`;
+    tt.classList.remove("hidden");
+    tt.style.left = Math.min(ev.clientX + 14, window.innerWidth - tt.offsetWidth - 8) + "px"; tt.style.top = (ev.clientY + 14) + "px";
+  });
+  hit.addEventListener("mouseleave", () => { tt.classList.add("hidden"); xl.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
+}
+
+function renderSetups() {
+  const box = $("#jSetups");
+  const rows = setupStats().sort((a, b) => b.pnl - a.pnl).slice(0, 10);
+  if (!rows.length) { box.innerHTML = `<div class="empty">Closed trades will show up here, grouped by setup.</div>`; return; }
+  const max = Math.max(...rows.map(r => Math.abs(r.pnl))) || 1;
+  const anyNeg = rows.some(r => r.pnl < 0), anyPos = rows.some(r => r.pnl > 0);
+  const negMax = Math.max(0, ...rows.map(r => -r.pnl)), posMax = Math.max(0, ...rows.map(r => r.pnl));
+  const zero = negMax / ((negMax + posMax) || 1) * 100, span = 100;  // zero line sits where the scale needs it
+  box.innerHTML = rows.map((r, i) => {
+    const w = Math.abs(r.pnl) / ((negMax + posMax) || 1) * span, left = r.pnl >= 0 ? zero : zero - w;
+    return `<div class="setup-row" data-i="${i}" style="display:grid;grid-template-columns:minmax(80px,34%) 1fr 74px;align-items:center;gap:10px;margin:7px 0;cursor:default">
+      <div class="small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-secondary)" title="${esc(r.name)}">${esc(r.name)}</div>
+      <div style="position:relative;height:20px">
+        <div style="position:absolute;left:${zero}%;top:-3px;bottom:-3px;width:1px;background:#555"></div>
+        <div style="position:absolute;left:${left}%;width:${Math.max(w, .6)}%;top:4px;height:12px;border-radius:${r.pnl >= 0 ? "0 4px 4px 0" : "4px 0 0 4px"};background:${r.pnl >= 0 ? "var(--up)" : "var(--down)"}"></div>
+      </div>
+      <div class="small" style="text-align:right;white-space:nowrap;color:var(--text-primary);font-variant-numeric:tabular-nums">${usd(r.pnl)}</div></div>`;
+  }).join("");
+  const tt = $("#tooltip");
+  $$(".setup-row", box).forEach(el => {
+    el.addEventListener("mousemove", ev => {
+      const r = rows[+el.dataset.i];
+      tt.innerHTML = `<div class="tt-title">${esc(r.name)}</div><div class="tt-row"><span>Total P&amp;L</span><b>${usd(r.pnl)}</b></div>
+        <div class="tt-row"><span>Trades</span><b>${r.n}</b></div><div class="tt-row"><span>Win rate</span><b>${Math.round(r.wins / r.n * 100)}%</b></div>
+        <div class="tt-row"><span>Avg per trade</span><b>${usd(r.pnl / r.n)}</b></div>`;
+      tt.classList.remove("hidden");
+      tt.style.left = Math.min(ev.clientX + 14, window.innerWidth - tt.offsetWidth - 8) + "px"; tt.style.top = (ev.clientY + 14) + "px";
+    });
+    el.addEventListener("mouseleave", () => tt.classList.add("hidden"));
+  });
+}
+
+function renderTradeTable() {
+  let rows = J.trades.map(t => ({ ...t, pnl: pnlOf(t), ret: retOf(t), held: heldDays(t) }));
+  if (J.filter === "open") rows = rows.filter(t => !isClosed(t));
+  if (J.filter === "closed") rows = rows.filter(isClosed);
+  const sf = $("#jSetupFilter").value; if (sf) rows = rows.filter(t => t.setup === sf);
+  const q = $("#jSearch").value.trim().toUpperCase(); if (q) rows = rows.filter(t => t.ticker.includes(q));
+  rows = sortRows(rows, J.sort);
+  $$("#jTable th").forEach(th => { if (th.dataset.k) th.dataset.key = th.dataset.k; });
+  markSorted($("#jTable"), J.sort);
+  $("#jCount").textContent = `${rows.length} of ${J.trades.length}`;
+  if (!rows.length) {
+    $("#jTable tbody").innerHTML = `<tr><td colspan="13" class="empty">${J.trades.length ? "No trades match these filters." : "No trades yet. Click “+ New trade” or “Import CSV” to get started."}</td></tr>`;
+    return;
+  }
+  $("#jTable tbody").innerHTML = rows.map(t => `<tr>
+    <td class="left">${shortDate(t.opened_date)}${t.opened_time ? ` <span class="muted small">${t.opened_time}</span>` : ""}</td>
+    <td class="left sym">${esc(t.ticker)}</td>
+    <td class="left">${contractLabel(t)}</td>
+    <td class="left">${t.side === "short" ? "Short" : "Long"}</td>
+    <td>${fmtQty(t.quantity)}</td>
+    <td>${fmtPx(t.entry_price)}</td>
+    <td>${isClosed(t) ? fmtPx(t.exit_price) : '<span class="tag open" style="margin-left:0">OPEN</span>'}</td>
+    <td>${usdCell(t.pnl)}</td>
+    <td>${pctCell(t.ret)}</td>
+    <td>${t.held == null ? "—" : t.held === 0 ? "Same day" : t.held + "d"}</td>
+    <td class="left">${t.setup ? esc(t.setup) : '<span class="muted">—</span>'}</td>
+    <td class="tbl-notes" title="${esc(t.notes || "")}">${esc(t.notes || "")}</td>
+    <td style="white-space:nowrap"><button class="rowbtn" data-edit="${t.id}">Edit</button> <button class="rowbtn danger" data-del="${t.id}">Delete</button></td>
+  </tr>`).join("");
+}
+
+// ---- add / edit
+const FORM_FIELDS = ["ticker","asset_type","side","option_type","strike","expiration","opened_date","opened_time","quantity","entry_price","closed_date","closed_time","exit_price","fees","setup","notes"];
+function syncFormType() {
+  const opt = $("#f_asset_type").value === "option";
+  $$("#jForm .opt").forEach(el => el.classList.toggle("hidden", !opt));
+  $("#qtyLabel").textContent = opt ? "Contracts" : "Shares";
+  $("#entryLabel").textContent = opt ? "Entry price (per share, as quoted)" : "Entry price per share";
+}
+function openForm(trade, prefill) {
+  J.editing = trade ? trade.id : null;
+  const t = trade || { asset_type: "stock", side: "long", option_type: "call", opened_date: localToday(), ...(prefill || {}) };
+  for (const f of FORM_FIELDS) { const el = $("#f_" + f); el.value = t[f] ?? (el.tagName === "SELECT" ? el.options[0].value : ""); }
+  J.formScan = { scan_score: t.scan_score ?? null, scan_rvol: t.scan_rvol ?? null };
+  $("#f_scan").textContent = isNum(t.scan_score) ? `Scanner at entry: momentum score ${t.scan_score}${isNum(t.scan_rvol) ? `, rel. volume ${t.scan_rvol.toFixed(2)}×` : ""}` : "";
+  $("#jFormMsg").textContent = "";
+  $("#jSaveBtn").textContent = trade ? "Save changes" : "Save trade";
+  syncFormType();
+  $("#jImport").classList.add("hidden");
+  $("#jForm").classList.remove("hidden");
+  $("#jForm").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("#f_ticker").focus({ preventScroll: true });
+}
+async function saveForm() {
+  const t = {};
+  for (const f of FORM_FIELDS) t[f] = $("#f_" + f).value.trim ? $("#f_" + f).value.trim() : $("#f_" + f).value;
+  t.ticker = t.ticker.toUpperCase();
+  Object.assign(t, J.formScan || {});
+  const msg = $("#jFormMsg");
+  if (!t.ticker || !t.opened_date || !t.quantity || t.entry_price === "") { msg.textContent = "Ticker, entry date, quantity and entry price are required."; return; }
+  if (t.asset_type === "option" && (!t.strike || !t.expiration)) { msg.textContent = "Options need a strike and expiration."; return; }
+  if ((t.exit_price !== "") !== (t.closed_date !== "")) { msg.textContent = "To close a trade, fill in both the exit date and exit price."; return; }
+  const btn = $("#jSaveBtn"); btn.disabled = true;
+  try {
+    if (J.editing) await jApi("PUT", "/trades/" + J.editing, t); else await jApi("POST", "/trades", t);
+    $("#jForm").classList.add("hidden");
+    await loadTrades();
+  } catch (e) { msg.textContent = e.message; }
+  finally { btn.disabled = false; }
+}
+
+// Two-click confirm for destructive buttons (no pop-up dialogs).
+function armed(btn, label, run) {
+  if (btn.classList.contains("armed")) { btn.classList.remove("armed"); return run(); }
+  const orig = btn.textContent; btn.classList.add("armed"); btn.textContent = label;
+  setTimeout(() => { if (btn.isConnected && btn.classList.contains("armed")) { btn.classList.remove("armed"); btn.textContent = orig; } }, 3500);
+}
+
+// ---- import
+const tradeKey = t => [t.opened_date, t.ticker, t.asset_type, t.option_type || "", +t.strike || "", t.expiration || "", t.side, +t.quantity, +t.entry_price, t.closed_date || "", t.exit_price == null || t.exit_price === "" ? "" : +t.exit_price].join("|");
+async function readImport() {
+  const file = $("#iFile").files[0], out = $("#iResult");
+  if (!file) { out.innerHTML = `<div class="banner err">Choose a CSV file first.</div>`; return; }
+  const text = await file.text();
+  const r = importCSV(text, $("#iBroker").value);
+  if (r.error) { J.parsed = null; out.innerHTML = `<div class="banner err">${esc(r.error)}</div>`; return; }
+  const have = new Set(J.trades.map(tradeKey));
+  const fresh = r.trades.filter(t => !have.has(tradeKey(t)));
+  J.parsed = fresh;
+  if ($("#iBroker").value === "auto") $("#iBroker").value = r.broker;
+  const dup = r.trades.length - fresh.length;
+  out.innerHTML = `
+    <div class="small" style="line-height:1.6">
+      Read as <b>${esc(BROKERS[r.broker])}</b>. Found <b>${r.trades.length}</b> trade${r.trades.length === 1 ? "" : "s"}
+      (${r.trades.filter(isClosed).length} closed, ${r.trades.filter(t => !isClosed(t)).length} open)
+      from ${r.rows} row${r.rows === 1 ? "" : "s"}${r.skipped ? `; ${r.skipped} row${r.skipped === 1 ? " wasn't a buy or sell" : "s weren't buys or sells"} (dividends, deposits, etc.) and ${r.skipped === 1 ? "was" : "were"} skipped` : ""}.
+      ${dup ? `<br>${dup} ${dup === 1 ? "is" : "are"} already in your journal and won't be added again.` : ""}
+    </div>
+    ${fresh.length ? `<div class="table-wrap preview"><table><thead><tr><th class="left">Opened</th><th class="left">Ticker</th><th class="left">Contract</th><th class="left">Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>P&amp;L</th></tr></thead><tbody>
+      ${fresh.slice(0, 50).map(t => `<tr><td class="left">${shortDate(t.opened_date)}</td><td class="left sym">${esc(t.ticker)}</td><td class="left">${contractLabel(t)}</td><td class="left">${t.side}</td><td>${fmtQty(t.quantity)}</td><td>${fmtPx(t.entry_price)}</td><td>${isClosed(t) ? fmtPx(t.exit_price) : "open"}</td><td>${usdCell(pnlOf(t))}</td></tr>`).join("")}
+    </tbody></table></div>
+    ${fresh.length > 50 ? `<div class="muted small">Showing the first 50.</div>` : ""}
+    <button class="primary" id="iGoBtn" style="margin-top:8px">Import ${fresh.length} trade${fresh.length === 1 ? "" : "s"}</button>
+    <span class="muted small" style="margin-left:8px">If anything looks wrong, pick a different broker above and click Read file again.</span>` : ""}`;
+  const go = $("#iGoBtn");
+  if (go) go.onclick = async () => {
+    go.disabled = true; go.textContent = "Importing…";
+    try { const res = await jApi("POST", "/import", { trades: J.parsed }); out.innerHTML = `<div class="banner warn" style="background:#15301f;color:#9fe0b2">Imported ${res.imported} trades.</div>`; $("#iFile").value = ""; await loadTrades(); }
+    catch (e) { out.innerHTML = `<div class="banner err">${esc(e.message)}</div>`; }
+  };
+}
+function exportTrades() {
+  if (!J.trades.length) { jErr("There are no trades to export yet."); return; }
+  const blob = new Blob([exportCSV(J.trades)], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `trade-journal-${localToday()}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// ---- tabs
+function showTab(tab) {
+  document.body.classList.toggle("tab-journal", tab === "journal");
+  $$("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  $("#scannerView").classList.toggle("hidden", tab !== "scanner");
+  $("#journalView").classList.toggle("hidden", tab !== "journal");
+  $("#footer").classList.toggle("hidden", tab !== "scanner");
+  if (location.hash !== "#" + tab) history.replaceState(null, "", tab === "scanner" ? location.pathname + location.search : "#journal");
+  if (tab === "journal") { renderJournal(); if (J.token && !J.loaded) { J.loaded = true; loadTrades(); } }
+}
+
+// ---- wire up
+Object.entries(BROKERS).forEach(([k, v]) => $("#iBroker").insertAdjacentHTML("beforeend", `<option value="${k}">${esc(v)}</option>`));
+$$("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$$("[data-auth]").forEach(b => b.onclick = () => setAuthMode(b.dataset.auth));
+$("#jAuthBtn").onclick = doAuth;
+[$("#jUser"), $("#jPass"), $("#jInvite")].forEach(el => el.addEventListener("keydown", e => { if (e.key === "Enter") doAuth(); }));
+$("#jLogoutBtn").onclick = async () => { try { await jApi("POST", "/logout"); } catch {} jSignedOut(); };
+$("#jNewBtn").onclick = () => openForm(null);
+$("#jCancelBtn").onclick = () => $("#jForm").classList.add("hidden");
+$("#jSaveBtn").onclick = saveForm;
+$("#f_asset_type").onchange = syncFormType;
+$("#jImportBtn").onclick = () => { $("#jForm").classList.add("hidden"); $("#jImport").classList.toggle("hidden"); };
+$("#iCloseBtn").onclick = () => $("#jImport").classList.add("hidden");
+$("#iReadBtn").onclick = readImport;
+$("#iFile").onchange = () => { $("#iBroker").value = "auto"; $("#iResult").innerHTML = ""; };
+$("#iWipeBtn").onclick = e => armed(e.currentTarget, "Click again to delete everything", async () => {
+  try { await jApi("DELETE", "/trades"); $("#iResult").innerHTML = `<div class="muted small">All trades deleted.</div>`; await loadTrades(); } catch (err) { jErr(err.message); }
+});
+$("#jExportBtn").onclick = exportTrades;
+$$("[data-jf]").forEach(b => b.onclick = () => { J.filter = b.dataset.jf; $$("[data-jf]").forEach(x => x.classList.toggle("on", x === b)); renderTradeTable(); });
+$("#jSetupFilter").onchange = renderTradeTable;
+$("#jSearch").oninput = renderTradeTable;
+$$("#jTable th[data-k]").forEach(th => th.onclick = () => {
+  const k = th.dataset.k;
+  J.sort = { key: k, dir: J.sort.key === k ? -J.sort.dir : (["ticker", "setup", "side", "asset_type"].includes(k) ? 1 : -1) };
+  renderTradeTable();
+});
+$("#jTable tbody").onclick = e => {
+  const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]");
+  if (ed) openForm(J.trades.find(t => t.id === +ed.dataset.edit));
+  if (del) armed(del, "Confirm", async () => {
+    try { await jApi("DELETE", "/trades/" + del.dataset.del); await loadTrades(); } catch (err) { jErr(err.message); }
+  });
+};
+let rsz; window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (J.token && !$("#journalView").classList.contains("hidden")) renderEquity(); }, 150); });
+
+// "Log a trade" from the options panel: pre-fills the journal form.
+$("#optLogBtn").onclick = () => {
+  const sym = state.opt ? state.opt.symbol : $("#optSymbol").value.trim().toUpperCase();
+  const row = state.scan ? state.scan.rows.find(r => r.symbol === sym) : null;
+  const prefill = { ticker: sym, entry_price: state.opt && state.opt.underlying && isNum(state.opt.underlying.price) ? +state.opt.underlying.price.toFixed(2) : "",
+    scan_score: row ? row.score : null, scan_rvol: row && isNum(row.rvol) ? +row.rvol.toFixed(2) : null };
+  showTab("journal");
+  if (J.token) openForm(null, prefill); else J.pending = prefill;
+};
+
+setAuthMode("login");
+if (location.hash === "#journal") showTab("journal");
+// ===================== end Journal =====================
+
 </script>
 </body>
 </html>
