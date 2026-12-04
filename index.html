@@ -58,10 +58,6 @@
   .banner.warn { background: var(--warn-bg); color: var(--warn-text); }
   .banner.err { background: var(--err-bg); color: var(--err-text); }
   .hidden { display: none !important; }
-  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; max-width: 1000px; }
-  .form-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--text-secondary); }
-  .form-grid input { width: 100%; text-transform: none; font-family: ui-monospace, Consolas, monospace; }
-  input[type=password] { font: inherit; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; }
 
   /* tables */
   .table-wrap { overflow-x: auto; }
@@ -125,11 +121,6 @@
   .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #444; border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .empty { padding: 30px; text-align: center; color: var(--text-secondary); }
-  @media (max-width: 700px) {
-    header { padding: 10px 14px; gap: 10px; } main { padding: 14px 10px 40px; }
-    section.card { padding: 14px 12px; } .bfly { grid-template-columns: 1fr 70px 1fr; }
-    label.check { font-size: 12px; }
-  }
   footer { color: var(--text-muted); font-size: 12px; line-height: 1.6; max-width: 1500px; margin: 0 auto; padding: 0 24px 30px; }
   .info { cursor: help; color: var(--text-muted); font-size: 11px; border: 1px solid var(--text-muted); border-radius: 50%; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; }
 </style>
@@ -141,34 +132,14 @@
   <span id="updated" class="muted small"></span>
   <span class="spacer"></span>
   <label class="check"><input type="checkbox" id="autoRefresh"> Auto-refresh every 60s</label>
-  <button id="settingsBtn">Settings</button>
   <button id="refreshBtn" class="primary">Refresh</button>
 </header>
 
 <main>
-  <section class="card hidden" id="settingsCard">
-    <div class="card-head"><h2>Settings</h2></div>
-    <p class="muted" id="settingsIntro" style="margin:0 0 14px;line-height:1.55;max-width:760px">
-      Paste your Alpaca <b>Paper</b> account keys. They're saved only in this browser on this device and are sent only to Alpaca,
-      never to GitHub or anyone else. You'll need to enter them once on each device you use.
-    </p>
-    <div class="form-grid hidden" id="pwFields">
-      <label>Site password<input type="password" id="setPassword" autocomplete="current-password" placeholder="Enter the password you were given"></label>
-    </div>
-    <div class="form-grid" id="keyFields">
-      <label>API Key ID<input type="text" id="setKey" autocomplete="off" spellcheck="false" placeholder="PK..."></label>
-      <label>Secret Key<input type="password" id="setSecret" autocomplete="off" spellcheck="false" placeholder="Paste your secret key"></label>
-      <label>Stock data feed<select id="setStockFeed"><option value="iex">IEX (free plan)</option><option value="sip">SIP (paid plan)</option></select></label>
-      <label>Options data feed<select id="setOptFeed"><option value="indicative">Indicative (free plan)</option><option value="opra">OPRA (paid plan)</option></select></label>
-    </div>
-    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <button class="primary" id="saveSettingsBtn">Save &amp; scan</button>
-      <button id="closeSettingsBtn">Close</button>
-      <span class="spacer"></span>
-      <button id="forgetBtn" title="Remove your keys from this browser">Remove keys from this device</button>
-    </div>
-    <div id="settingsMsg" class="muted small" style="margin-top:10px"></div>
-  </section>
+  <div id="keysBanner" class="banner warn hidden">
+    <b>Almost there:</b> your Alpaca keys aren't set yet. Open <b>settings.txt</b> in the scanner folder,
+    paste your API Key ID and Secret Key where it says, save the file, then click Refresh.
+  </div>
   <div id="errBanner" class="banner err hidden"></div>
 
   <section class="card">
@@ -281,232 +252,6 @@
 <div id="tooltip" class="hidden"></div>
 
 <script>
-// ===================== Alpaca engine (runs in your browser) =====================
-// Your keys are stored only in this browser (localStorage) and are sent only to Alpaca.
-// Address of your Cloudflare middleman. When set, visitors only need the site password.
-const PROXY_URL = "https://sms-proxy.loam1602.workers.dev";
-
-const DEFAULT_WATCHLIST = ["SPY","QQQ","IWM","AAPL","MSFT","NVDA","AMZN","META","GOOGL","TSLA","AMD","AVGO","NFLX","PLTR","COIN","MSTR","SMCI","ARM","UBER","SHOP","JPM","BAC","XOM","LLY","UNH","BA","DIS","INTC","SOFI","HOOD"];
-const store = {
-  get(k, d) { try { const v = localStorage.getItem("scanner." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("scanner." + k, JSON.stringify(v)); return true; } catch { return false; } },
-  del(k) { try { localStorage.removeItem("scanner." + k); } catch {} },
-};
-// In-memory fallback if the browser blocks storage (e.g. private browsing).
-const mem = {};
-function loadSettings() {
-  const s = store.get("settings", null) || mem.settings || {};
-  return {
-    keyId: s.keyId || "", secret: s.secret || "", password: s.password || "",
-    stockFeed: s.stockFeed || "iex", optionsFeed: s.optionsFeed || "indicative",
-    tradingUrl: s.tradingUrl || "https://paper-api.alpaca.markets",
-    dataUrl: s.dataUrl || "https://data.alpaca.markets",
-  };
-}
-function saveSettings(s) { mem.settings = s; return store.set("settings", s); }
-const keysOk = s => PROXY_URL ? !!s.password : !!(s.keyId && s.secret);
-function loadWatchlist() { const w = store.get("watchlist", null) || mem.watchlist; return (w && w.length) ? w : [...DEFAULT_WATCHLIST]; }
-function saveWatchlist(w) { mem.watchlist = w; store.set("watchlist", w); }
-function cleanSymbols(text) {
-  const out = [];
-  for (const t of String(text).toUpperCase().split(/[\s,;]+/)) if (/^[A-Z][A-Z0-9.\-]{0,9}$/.test(t) && !out.includes(t)) out.push(t);
-  return out.slice(0, 150);
-}
-
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function apiGet(base, path, params) {
-  const s = loadSettings();
-  if (!keysOk(s)) throw new Error(PROXY_URL ? "Enter the site password first (click Settings at the top)." : "Add your Alpaca keys first (click Settings at the top).");
-  const qs = params ? "?" + new URLSearchParams(Object.entries(params).filter(([, v]) => v != null)).toString() : "";
-  const url = PROXY_URL
-    ? PROXY_URL.replace(/\/$/, "") + (base === "tradingUrl" ? "/trading" : "/data") + path + qs
-    : s[base].replace(/\/$/, "") + path + qs;
-  const headers = PROXY_URL
-    ? { "X-Site-Password": s.password }
-    : { "APCA-API-KEY-ID": s.keyId, "APCA-API-SECRET-KEY": s.secret, "Accept": "application/json" };
-  for (let attempt = 0; attempt < 3; attempt++) {
-    let r;
-    try {
-      r = await fetch(url, { headers });
-    } catch (e) {
-      if (attempt < 2) { await sleep(1000); continue; }
-      throw new Error("Couldn't reach Alpaca. Check your internet connection. (If this keeps happening, your browser may be blocking the request — an ad blocker or privacy extension can do this.)");
-    }
-    if (r.status === 429 && attempt < 2) { await sleep(3000 * (attempt + 1)); continue; }
-    const text = await r.text();
-    let data = null; try { data = JSON.parse(text); } catch {}
-    if (!r.ok) {
-      const msg = (data && data.message) || text || r.statusText;
-      if (/subscription/i.test(msg)) throw new Error(`Your Alpaca plan doesn't include this data (${msg}). In Settings, use the free-plan feeds: IEX and Indicative.`);
-      if (PROXY_URL && r.status === 401) throw new Error("Wrong password. Click Settings and try again.");
-      if (r.status === 401 || r.status === 403) throw new Error(`Alpaca rejected your keys (${r.status}: ${msg}). Open Settings and re-paste your Paper account keys.`);
-      throw new Error(`Alpaca returned an error (${r.status}): ${msg}`);
-    }
-    return data;
-  }
-  throw new Error("Alpaca is rate-limiting requests. Wait a minute and refresh.");
-}
-async function getAllPages(base, path, params, key) {
-  params = { ...params }; let merged = null;
-  for (let i = 0; i < 50; i++) {
-    const resp = await apiGet(base, path, params);
-    const chunk = resp[key] || (key === "option_contracts" ? [] : {});
-    if (merged == null) merged = chunk;
-    else if (Array.isArray(chunk)) merged.push(...chunk);
-    else for (const [k, v] of Object.entries(chunk)) {
-      if (Array.isArray(v) && Array.isArray(merged[k])) merged[k].push(...v); else merged[k] = v;
-    }
-    if (!resp.next_page_token) break;
-    params.page_token = resp.next_page_token;
-  }
-  return merged || {};
-}
-
-const num = x => { const f = typeof x === "number" ? x : parseFloat(x); return isFinite(f) ? f : null; };
-const pctOf = (a, b) => (a == null || !b) ? null : (a / b - 1) * 100;
-const avg = xs => { xs = xs.filter(x => x != null); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
-const barDate = b => (b && b.t) ? b.t.slice(0, 10) : null;
-const parseTs = ts => ts ? new Date(ts.replace(/(\.\d{3})\d+/, "$1")) : null;
-function addDays(iso, n) { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
-function localToday() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
-
-let clockCache = { t: 0, v: null };
-async function getClock() {
-  if (Date.now() - clockCache.t < 30000 && clockCache.v) return clockCache.v;
-  let c = null; try { c = await apiGet("tradingUrl", "/v2/clock"); } catch {}
-  clockCache = { t: Date.now(), v: c }; return c;
-}
-function marketStatus(clock) {
-  if (!clock || !clock.timestamp) return { isOpen: false, frac: 1, today: localToday() };
-  const today = clock.timestamp.slice(0, 10);   // the timestamp is in New York time
-  if (!clock.is_open) return { isOpen: false, frac: 1, today };
-  const now = parseTs(clock.timestamp), close = parseTs(clock.next_close);
-  if (!now || !close) return { isOpen: true, frac: 1, today };
-  const frac = (now - (close - 390 * 60000)) / (390 * 60000);
-  return { isOpen: true, frac: Math.min(1, Math.max(0.03, frac)), today };
-}
-
-const barsCache = {};
-async function getHistory(symbols, feed) {
-  const need = symbols.filter(s => !barsCache[s] || Date.now() - barsCache[s].t > 15 * 60000);
-  const start = addDays(localToday(), -400);
-  for (let i = 0; i < need.length; i += 50) {
-    const group = need.slice(i, i + 50);
-    const bars = await getAllPages("dataUrl", "/v2/stocks/bars", { symbols: group.join(","), timeframe: "1Day", start, limit: 10000, adjustment: "split", feed, sort: "asc" }, "bars");
-    for (const s of group) barsCache[s] = { t: Date.now(), v: bars[s] || [] };
-  }
-  return Object.fromEntries(symbols.map(s => [s, (barsCache[s] || { v: [] }).v]));
-}
-
-async function runScanEngine(symbols) {
-  const s = loadSettings(), feed = s.stockFeed;
-  const clock = await getClock(); const m = marketStatus(clock);
-  const snaps = {};
-  for (let i = 0; i < symbols.length; i += 100) {
-    const r = await apiGet("dataUrl", "/v2/stocks/snapshots", { symbols: symbols.slice(i, i + 100).join(","), feed });
-    Object.assign(snaps, r.snapshots || r);
-  }
-  const history = await getHistory(symbols, feed);
-  const rows = [], missing = [];
-  for (const sym of symbols) {
-    const snap = snaps[sym];
-    if (!snap) { missing.push(sym); continue; }
-    const daily = snap.dailyBar || {}, prev = snap.prevDailyBar || {}, trade = snap.latestTrade || {};
-    const price = num(trade.p) ?? num(daily.c);
-    const session = barDate(daily);
-    const hist = (history[sym] || []).filter(b => barDate(b) && barDate(b) < (session || "9999"));
-    const closes = [...hist.map(b => num(b.c)), price];
-    const back = n => closes.length > n ? closes[closes.length - 1 - n] : null;
-    const sma = n => closes.length >= n ? avg(closes.slice(-n)) : null;
-    const highs = [...hist.slice(-251).map(b => num(b.h)), num(daily.h), price].filter(h => h != null);
-    const avgVol = avg(hist.slice(-20).map(b => num(b.v)));
-    const todayVol = num(daily.v);
-    const useFrac = (m.isOpen && session === m.today) ? m.frac : 1;
-    rows.push({
-      symbol: sym, price, chg1d: pctOf(price, num(prev.c)), chg5d: pctOf(price, back(5)), chg20d: pctOf(price, back(20)),
-      rvol: (todayVol != null && avgVol) ? todayVol / (avgVol * useFrac) : null, volume: todayVol, avgVolume: avgVol,
-      vsSma20: pctOf(price, sma(20)), vsSma50: pctOf(price, sma(50)), offHigh: highs.length ? pctOf(price, Math.max(...highs)) : null, session,
-    });
-  }
-  const weights = { chg1d: .3, chg5d: .25, chg20d: .2, rvol: .25 };
-  const rank = {};
-  for (const k of Object.keys(weights)) {
-    const vals = rows.map(r => r[k]).filter(v => v != null).sort((a, b) => a - b);
-    rank[k] = {};
-    for (const r of rows) {
-      const v = r[k];
-      rank[k][r.symbol] = v == null ? 0 : vals.length < 2 ? .5 : vals.filter(x => x < v).length / (vals.length - 1);
-    }
-  }
-  for (const r of rows) r.score = Math.round(100 * Object.entries(weights).reduce((a, [k, w]) => a + w * rank[k][r.symbol], 0));
-  return { rows, missing, market: { isOpen: m.isOpen, sessionFraction: m.frac, today: m.today }, feed, fetchedAt: new Date().toISOString() };
-}
-
-function parseOcc(sym) {
-  const m = /^([A-Z.]+?)(\d{6})([CP])(\d{8})$/.exec(sym);
-  if (!m) return null;
-  return { expiration: `20${m[2].slice(0, 2)}-${m[2].slice(2, 4)}-${m[2].slice(4)}`, type: m[3] === "C" ? "call" : "put", strike: parseInt(m[4], 10) / 1000 };
-}
-
-async function runOptionsEngine(symbol, days) {
-  const s = loadSettings();
-  const clock = await getClock(); const { today } = marketStatus(clock);
-  const end = addDays(today, days);
-  let under = {};
-  try {
-    const r = await apiGet("dataUrl", "/v2/stocks/snapshots", { symbols: symbol, feed: s.stockFeed });
-    const sn = (r.snapshots || r)[symbol] || {};
-    const p = num((sn.latestTrade || {}).p) ?? num((sn.dailyBar || {}).c);
-    under = { price: p, chg1d: pctOf(p, num((sn.prevDailyBar || {}).c)) };
-  } catch {}
-  const contracts = {}; let oiNote = null;
-  try {
-    const list = await getAllPages("tradingUrl", "/v2/options/contracts", { underlying_symbols: symbol, status: "active", expiration_date_gte: today, expiration_date_lte: end, limit: 10000 }, "option_contracts");
-    for (const c of list || []) contracts[c.symbol] = c;
-  } catch (e) { oiNote = "Open interest unavailable: " + e.message; }
-  const snaps = await getAllPages("dataUrl", `/v1beta1/options/snapshots/${encodeURIComponent(symbol)}`, { feed: s.optionsFeed, limit: 1000, expiration_date_gte: today, expiration_date_lte: end }, "snapshots");
-  if (!Object.keys(snaps).length && !Object.keys(contracts).length) throw new Error(`No options found for ${symbol} expiring in the next ${days} days.`);
-  const latestSession = Object.values(snaps).reduce((m, v) => { const d = barDate(v.dailyBar) || ""; return d > m ? d : m; }, "");
-  const rows = [];
-  for (const occ of new Set([...Object.keys(snaps), ...Object.keys(contracts)])) {
-    const sn = snaps[occ] || {}, ct = contracts[occ] || {}, info = parseOcc(occ) || {};
-    const exp = ct.expiration_date || info.expiration, typ = ct.type || info.type, strike = num(ct.strike_price) ?? info.strike;
-    if (!exp || !typ || strike == null) continue;
-    const daily = sn.dailyBar || {};
-    const vol = (barDate(daily) === latestSession ? num(daily.v) : 0) || 0;
-    const oi = num(ct.open_interest);
-    const q = sn.latestQuote || {}, bid = num(q.bp), ask = num(q.ap), last = num((sn.latestTrade || {}).p);
-    const mid = (bid != null && ask > 0) ? (bid + ask) / 2 : null;
-    const vwap = num(daily.vw) || last || mid;
-    rows.push({
-      symbol: occ, type: typ, strike, expiration: exp,
-      dte: Math.round((new Date(exp + "T00:00:00Z") - new Date(today + "T00:00:00Z")) / 86400000),
-      volume: vol, oi, volOi: oi ? vol / oi : null, last, bid, ask, mid,
-      iv: num(sn.impliedVolatility), delta: num((sn.greeks || {}).delta),
-      premium: (vol && vwap) ? vol * vwap * 100 : 0, moneyness: pctOf(strike, under.price),
-    });
-  }
-  const calls = rows.filter(r => r.type === "call"), puts = rows.filter(r => r.type === "put");
-  const sum = (a, f) => a.reduce((t, r) => t + (f(r) || 0), 0);
-  const cv = sum(calls, r => r.volume), pv = sum(puts, r => r.volume), coi = sum(calls, r => r.oi), poi = sum(puts, r => r.oi);
-  const byExp = {};
-  for (const r of rows) {
-    const e = byExp[r.expiration] ||= { expiration: r.expiration, dte: r.dte, callVol: 0, putVol: 0, callOi: 0, putOi: 0 };
-    if (r.type === "call") { e.callVol += r.volume; e.callOi += r.oi || 0; } else { e.putVol += r.volume; e.putOi += r.oi || 0; }
-  }
-  const keep = new Map();
-  for (const r of [...rows].sort((a, b) => b.volume - a.volume).slice(0, 400)) if (r.volume || r.oi) keep.set(r.symbol, r);
-  for (const r of [...rows].sort((a, b) => (b.oi || 0) - (a.oi || 0)).slice(0, 200)) if (r.volume || r.oi) keep.set(r.symbol, r);
-  return {
-    symbol, days, today, session: latestSession, underlying: under, feed: s.optionsFeed, oiNote,
-    summary: { contracts: rows.length, callVol: cv, putVol: pv, pcVol: cv ? pv / cv : null, callOi: coi, putOi: poi, pcOi: coi ? poi / coi : null, premium: sum(rows, r => r.premium) },
-    byExpiration: Object.values(byExp).sort((a, b) => a.expiration < b.expiration ? -1 : 1),
-    contracts: [...keep.values()].sort((a, b) => b.volume - a.volume),
-    fetchedAt: new Date().toISOString(),
-  };
-}
-// ===================== end engine =====================
-
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
@@ -541,29 +286,34 @@ function shortDate(iso) {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + (d.getFullYear() !== new Date().getFullYear() ? " '" + String(d.getFullYear()).slice(2) : "");
 }
 
-function loadStatus() {
-  const st = loadSettings();
-  state.status = { keysSet: keysOk(st), watchlist: loadWatchlist(), stockFeed: st.stockFeed, optionsFeed: st.optionsFeed };
-  $("#listText").value = state.status.watchlist.join(", ");
-  $("#footer").innerHTML =
-    `Data from Alpaca. Stock feed: <b>${esc(st.stockFeed)}</b>, options feed: <b>${esc(st.optionsFeed)}</b>. ` +
-    (st.optionsFeed === "indicative" ? "On Alpaca's free plan, option prices are estimates (“indicative”) and option trades are delayed about 15 minutes. " : "") +
-    (st.stockFeed === "iex" ? "Stock prices are real-time from the IEX exchange; volume counts only IEX trades (a small slice of total volume), so relative volume is meaningful but raw volume is not. " : "") +
-    (PROXY_URL ? "" : "Your keys stay in this browser. ") + "For information only — not trading advice.";
-  return state.status.keysSet;
+async function getJSON(url, opts) {
+  const r = await fetch(url, opts);
+  let data;
+  try { data = await r.json(); } catch { throw new Error("The scanner program isn't responding. Is its black window still open?"); }
+  if (!r.ok || data.error) throw new Error(data.error || ("Error " + r.status));
+  return data;
 }
 
-function openSettings(msg) {
-  const st = loadSettings();
-  $("#setKey").value = st.keyId; $("#setSecret").value = st.secret; $("#setPassword").value = st.password;
-  $("#pwFields").classList.toggle("hidden", !PROXY_URL);
-  $("#keyFields").classList.toggle("hidden", !!PROXY_URL);
-  $("#forgetBtn").textContent = PROXY_URL ? "Forget password on this device" : "Remove keys from this device";
-  if (PROXY_URL) $("#settingsIntro").textContent = "Enter the site password to see live data. It's saved in this browser so you only need to enter it once per device.";
-  $("#setStockFeed").value = st.stockFeed; $("#setOptFeed").value = st.optionsFeed;
-  $("#settingsMsg").textContent = msg || "";
-  $("#settingsCard").classList.remove("hidden");
-  $("#settingsCard").scrollIntoView({ behavior: "smooth", block: "start" });
+// ---------- status
+async function loadStatus() {
+  try {
+    state.status = await getJSON("/api/status");
+    $("#keysBanner").classList.toggle("hidden", state.status.keysSet);
+    $("#listText").value = state.status.watchlist.join(", ");
+    $("#footer").innerHTML =
+      `Data from Alpaca. Stock feed: <b>${esc(state.status.stockFeed)}</b>, options feed: <b>${esc(state.status.optionsFeed)}</b>. ` +
+      (state.status.optionsFeed === "indicative"
+        ? "On Alpaca's free plan, option prices are estimates (“indicative”) and option trades are delayed about 15 minutes. "
+        : "") +
+      (state.status.stockFeed === "iex"
+        ? "Stock prices are real-time from the IEX exchange; volume counts only IEX trades (a small slice of total volume), so relative volume is meaningful but raw volume is not. "
+        : "") +
+      "For information only — not trading advice.";
+    return state.status.keysSet;
+  } catch (e) {
+    showErr(e.message);
+    return false;
+  }
 }
 
 function showErr(msg) {
@@ -577,9 +327,9 @@ async function runScan() {
   const btn = $("#refreshBtn");
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Scanning';
   try {
-    const ok = loadStatus();
-    if (!ok) { renderScanEmpty(PROXY_URL ? "Enter the site password to see data." : "Click Settings at the top to add your Alpaca keys."); openSettings(); return; }
-    state.scan = await runScanEngine(state.status.watchlist);
+    const ok = await loadStatus();
+    if (!ok) { renderScanEmpty("Add your keys to settings.txt to start scanning."); return; }
+    state.scan = await getJSON("/api/scan");
     showErr(state.scan.missing.length ? `No data for: ${state.scan.missing.join(", ")} (check the spelling, or they may not trade on US exchanges).` : "");
     renderMarket();
     renderScan();
@@ -633,15 +383,7 @@ function renderScan() {
   rows = sortRows(rows, state.scanSort);
   markSorted($("#scanTable"), state.scanSort);
   $("#scanCount").textContent = `${rows.length} of ${state.scan.rows.length} tickers`;
-  if (!rows.length) {
-    const why = {
-      up: "None of your tickers are up today.",
-      down: "None of your tickers are down today.",
-      rvol: "None of your tickers are trading more than 1.5× their usual volume today. That's normal on a quiet day; click All to see everything.",
-      high: "None of your tickers are within 3% of their 52-week high right now.",
-    }[f] || "No tickers match this filter right now.";
-    return renderScanEmpty(why);
-  }
+  if (!rows.length) return renderScanEmpty("No tickers match this filter right now.");
   $("#scanTable tbody").innerHTML = rows.map(r => `
     <tr class="clickable ${r.symbol === state.selected ? "selected" : ""}" data-sym="${esc(r.symbol)}">
       <td class="sym">${esc(r.symbol)}</td>
@@ -667,8 +409,7 @@ async function loadOptions(sym) {
   $("#optStatus").innerHTML = `<span class="spinner"></span> Loading ${esc(sym)} options…`;
   $("#optErr").classList.add("hidden");
   try {
-    if (!keysOk(loadSettings())) { openSettings("Add your keys to load options."); $("#optStatus").textContent = ""; return; }
-    state.opt = await runOptionsEngine(sym, +days);
+    state.opt = await getJSON(`/api/options?symbol=${encodeURIComponent(sym)}&days=${days}`);
     state.ctLimit = 100;
     $("#optStatus").textContent = `Updated ${new Date(state.opt.fetchedAt).toLocaleTimeString()}` +
       (state.opt.session ? ` · volume for ${shortDate(state.opt.session)}` : "");
@@ -795,9 +536,7 @@ $("#editListBtn").onclick = () => $("#listEditor").classList.toggle("hidden");
 $("#cancelListBtn").onclick = () => $("#listEditor").classList.add("hidden");
 $("#saveListBtn").onclick = async () => {
   try {
-    const syms = cleanSymbols($("#listText").value);
-    if (!syms.length) throw new Error("Add at least one ticker.");
-    saveWatchlist(syms);
+    await getJSON("/api/watchlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ symbols: $("#listText").value }) });
     $("#listEditor").classList.add("hidden");
     runScan();
   } catch (e) { showErr(e.message); }
@@ -829,26 +568,7 @@ $("#autoRefresh").onchange = e => {
   if (e.target.checked) timer = setInterval(() => { runScan(); if (state.opt) loadOptions(state.opt.symbol); }, 60000);
 };
 
-$("#settingsBtn").onclick = () => $("#settingsCard").classList.contains("hidden") ? openSettings() : $("#settingsCard").classList.add("hidden");
-$("#closeSettingsBtn").onclick = () => $("#settingsCard").classList.add("hidden");
-$("#saveSettingsBtn").onclick = () => {
-  const cur = loadSettings();
-  const next = { ...cur, keyId: $("#setKey").value.trim(), secret: $("#setSecret").value.trim(), password: $("#setPassword").value,
-                 stockFeed: $("#setStockFeed").value, optionsFeed: $("#setOptFeed").value };
-  if (!keysOk(next)) { $("#settingsMsg").textContent = PROXY_URL ? "Enter the password first." : "Paste both keys first."; return; }
-  const persisted = saveSettings(next);
-  clockCache = { t: 0, v: null }; for (const k in barsCache) delete barsCache[k];
-  $("#settingsCard").classList.add("hidden");
-  if (!persisted) showErr("This browser won't let the page save your keys (private browsing?), so you'll need to re-enter them next visit.");
-  runScan().then(() => { if (state.scan) loadOptions(state.opt ? state.opt.symbol : "SPY"); });
-};
-$("#forgetBtn").onclick = () => {
-  store.del("settings"); delete mem.settings;
-  $("#setKey").value = ""; $("#setSecret").value = ""; $("#setPassword").value = "";
-  $("#settingsMsg").textContent = PROXY_URL ? "Password forgotten on this browser." : "Keys removed from this browser.";
-};
-
-runScan().then(() => { if (state.scan) loadOptions("SPY"); });
+runScan().then(() => { if (state.status && state.status.keysSet) loadOptions("SPY"); });
 </script>
 </body>
 </html>
